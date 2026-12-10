@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MonitorEveryPart - Project Poster</title>
+<style>
+  @page { size: 2000px 2828px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #1F2933; background: #EEF1F5; }
+
+  /* ================= POSTER ================= */
+  .poster { width: 2000px; height: 2828px; position: relative; overflow: hidden; background: #F3F5F8; }
+
+  .hero {
+    position: absolute; left: 0; top: 0; width: 2000px; height: 960px;
+    background: radial-gradient(1200px 700px at 85% 20%, rgba(26,115,232,0.30), transparent 60%),
+                radial-gradient(900px 600px at 0% 100%, rgba(217,48,37,0.28), transparent 60%),
+                linear-gradient(160deg, #0A1420 0%, #0F2033 55%, #132A42 100%);
+    color: #fff; overflow: hidden;
+  }
+  .hero .dots { position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.08) 1.5px, transparent 1.5px);
+    background-size: 28px 28px; }
+  .hero svg.waves { position: absolute; left: 0; bottom: 0; width: 2000px; height: 420px; opacity: 0.9; }
+
+  .hero-text { position: absolute; left: 90px; top: 92px; width: 640px; }
+  .badge-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 34px; }
+  .badge { font-size: 17px; font-weight: 600; letter-spacing: 0.6px; padding: 7px 14px; border-radius: 999px;
+           background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.22); color: #DCE6F2; }
+  .badge.red { background: rgba(217,48,37,0.22); border-color: rgba(255,120,110,0.55); color: #FFD9D5; }
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .brand .logo { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 14px; background: #D93025; position: relative;
+                 box-shadow: 0 0 0 8px rgba(217,48,37,0.18), 0 0 60px rgba(217,48,37,0.6); }
+  .brand .logo::after { content: ""; position: absolute; left: 17px; top: 17px; width: 36px; height: 36px;
+                        border: 5px solid #fff; border-radius: 50%; border-right-color: transparent; transform: rotate(45deg); }
+  .brand h1 { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-weight: 700; font-size: 68px;
+              letter-spacing: -2px; line-height: 1; }
+  .hero h2 { font-size: 34px; font-weight: 300; line-height: 1.25; margin-top: 26px; color: #E6EEF7; }
+  .hero h2 b { font-weight: 600; color: #fff; }
+  .hero p.lead { font-size: 21px; line-height: 1.55; color: #AFC0D3; margin-top: 22px; }
+
+  .pillars { margin-top: 38px; display: flex; flex-direction: column; gap: 16px; }
+  .pillar { display: flex; gap: 18px; align-items: flex-start; padding: 18px 20px; border-radius: 16px;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+  .pillar .ico { flex: 0 0 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; }
+  .pillar .ico svg { width: 28px; height: 28px; }
+  .pillar h3 { font-size: 22px; font-weight: 600; }
+  .pillar p { font-size: 17px; color: #AFC0D3; margin-top: 4px; line-height: 1.4; }
+
+  .hero-shot { position: absolute; left: 780px; top: 92px; }
+  .shot-label { position: absolute; font-size: 16px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .callout { position: absolute; background: #fff; color: #1F2933; border-radius: 14px; padding: 14px 18px;
+             box-shadow: 0 18px 40px rgba(0,0,0,0.35); font-size: 17px; line-height: 1.35; width: 270px; }
+  .callout b { display: block; font-size: 18px; margin-bottom: 2px; }
+  .callout .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+
+  /* ================= SECTIONS ================= */
+  .section { position: absolute; left: 90px; width: 1820px; }
+  .sec-head { display: flex; align-items: baseline; gap: 18px; margin-bottom: 26px; }
+  .sec-num { font-size: 18px; font-weight: 700; color: #fff; background: #D93025; border-radius: 8px; padding: 4px 12px; }
+  .sec-head h2 { font-size: 40px; font-weight: 700; letter-spacing: -0.5px; color: #0F2033; }
+  .sec-head span.sub { font-size: 20px; color: #6B7680; }
+
+  .grid2 { display: flex; gap: 54px; }
+  .grid3 { display: flex; gap: 36px; align-items: flex-start; }
+  .card { background: #fff; border-radius: 20px; border: 1px solid #E2E6EA; box-shadow: 0 10px 30px rgba(15,32,51,0.07); }
+  .shot-card { padding: 18px 18px 20px; }
+  .caption { display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; padding: 0 4px; }
+  .caption .n { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #0F2033; color: #fff; font-weight: 700;
+                display: grid; place-items: center; font-size: 17px; }
+  .caption h4 { font-size: 21px; font-weight: 700; color: #0F2033; }
+  .caption p { font-size: 16.5px; color: #4E5A66; line-height: 1.4; margin-top: 2px; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 6px; margin-left: 6px;
+         vertical-align: 3px; letter-spacing: 0.4px; }
+  .tag.blue { background: #E8F0FE; color: #1A73E8; } .tag.red { background: #FCE8E6; color: #D93025; }
+  .tag.green { background: #E6F4EA; color: #1E8E3E; } .tag.amber { background: #FEF0E0; color: #B45A00; }
+
+  /* how it works */
+  .info { padding: 26px 28px; }
+  .info h3 { font-size: 24px; font-weight: 700; color: #0F2033; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+  .info h3 .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; }
+  .info h3 .ic svg { width: 22px; height: 22px; }
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .step { border-radius: 10px; padding: 9px 12px; font-size: 16px; font-weight: 600; text-align: center; line-height: 1.2; }
+  .step small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  .arrow { color: #9AA5B1; font-size: 20px; font-weight: 700; }
+  .muted { color: #6B7680; font-size: 16px; line-height: 1.45; }
+  .rule { margin-top: 14px; font-size: 16px; color: #36414C; line-height: 1.5; }
+  .rule code { font-family: Consolas, monospace; background: #F1F3F6; padding: 1px 6px; border-radius: 5px; font-size: 15px; }
+  .sec-list { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .sec-list li { background: #F7F9FB; border: 1px solid #E8ECF0; border-radius: 14px; padding: 14px 16px; }
+  .sec-list b { font-size: 17px; display: block; color: #0F2033; margin-bottom: 3px; }
+  .sec-list span { font-size: 15px; color: #56616C; line-height: 1.4; display: block; }
+  table.roles { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; }
+  table.roles th { text-align: left; font-size: 14px; color: #6B7680; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #E2E6EA; }
+  table.roles td { padding: 9px 8px; border-bottom: 1px solid #F0F2F5; }
+  table.roles td:first-child { font-weight: 600; }
+  .yes { color: #1E8E3E; font-weight: 700; } .no { color: #C5CCD3; font-weight: 700; } .view { color: #1A73E8; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+  .chip { font-size: 15px; font-weight: 600; padding: 7px 12px; border-radius: 9px; background: #0F2033; color: #fff; }
+  .chip.l { background: #EEF2F6; color: #0F2033; }
+
+  .footer { position: absolute; left: 0; bottom: 0; width: 2000px; height: 92px; background: #0A1420; color: #AFC0D3;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 90px; font-size: 18px; }
+  .footer b { color: #fff; }
+  .footer .bar { display: flex; gap: 6px; }
+  .footer .bar i { width: 34px; height: 6px; border-radius: 3px; display: block; }
+
+  /* ================= WIN32 APP MOCKUP ================= */
+  .win { position: relative; background: #fff; border: 1px solid #A9B2BC; border-radius: 8px; overflow: hidden;
+         font-family: "Segoe UI", sans-serif; font-size: 13.33px; color: #1F2933;
+         box-shadow: 0 30px 70px rgba(0,0,0,0.28), 0 4px 14px rgba(0,0,0,0.12); }
+  .titlebar { height: 31px; background: #fff; display: flex; align-items: center; font-size: 12px; color: #1F2933;
+              border-bottom: 1px solid #EEF0F2; }
+  .titlebar .tico { width: 16px; height: 16px; margin: 0 9px 0 11px; border-radius: 3px; background: #D93025; }
+  .titlebar .ttl { flex: 1; }
+  .titlebar .wb { width: 46px; height: 31px; display: grid; place-items: center; color: #333; font-size: 13px; }
+  .client { position: absolute; left: 0; top: 31px; right: 0; bottom: 0; background: #fff; overflow: hidden; }
+  .abs { position: absolute; }
+  .m-header { position: absolute; left: 0; top: 0; right: 0; height: 60px; border-bottom: 1px solid #E2E6EA; background: #fff; }
+  .m-logo { position: absolute; left: 24px; top: 20px; width: 20px; height: 20px; background: #D93025; }
+  .m-brand { position: absolute; left: 56px; top: 13px; font-family: "Segoe UI Semibold", "Segoe UI"; font-weight: 600; font-size: 21.3px; }
+  .m-user { position: absolute; top: 20px; font-weight: 600; text-align: right; }
+  .m-clock { position: absolute; top: 20px; color: #6B7680; }
+  .m-side { position: absolute; left: 0; top: 61px; width: 200px; bottom: 0; background: #F4F6F8; border-right: 1px solid #E2E6EA; }
+  .m-nav { position: absolute; left: 0; width: 200px; height: 40px; line-height: 40px; padding-left: 24px; color: #1F2933; }
+  .m-nav.active { background: #E8F0FE; color: #1A73E8; font-weight: 600; box-shadow: inset 4px 0 0 #1A73E8; }
+  .m-content { position: absolute; left: 201px; top: 61px; right: 0; bottom: 0; background: #fff; }
+  .w-title { position: absolute; font-family: "Segoe UI Semibold", "Segoe UI"; font-weight: 600; font-size: 21.3px; }
+  .w-label { position: absolute; white-space: nowrap; }
+  .w-edit { position: absolute; height: 26px; border: 1px solid #C9CED4; border-bottom-color: #8A939C; border-radius: 3px;
+            padding: 3px 7px; background: #fff; white-space: nowrap; overflow: hidden; }
+  .w-edit.ph { color: #8A939C; }
+  .w-edit.multi { white-space: normal; line-height: 1.35; }
+  .w-combo { position: absolute; height: 26px; border: 1px solid #C9CED4; border-radius: 3px; background: #FDFDFD;
+             padding: 3px 26px 3px 7px; white-space: nowrap; overflow: hidden; }
+  .w-combo::after { content: ""; position: absolute; right: 9px; top: 8px; width: 6px; height: 6px;
+                    border-right: 1.5px solid #555; border-bottom: 1.5px solid #555; transform: rotate(45deg); }
+  .w-btn { position: absolute; border: 1px solid #C9CED4; border-radius: 4px; background: #FDFDFD; display: grid;
+           place-items: center; white-space: nowrap; }
+  .w-btn.def { border: 2px solid #1A73E8; }
+  .w-btn.dis { color: #A0A6AC; background: #F6F7F8; border-color: #E0E3E6; }
+  .w-check { position: absolute; display: flex; align-items: center; gap: 7px; }
+  .w-check i { width: 14px; height: 14px; border: 1px solid #6B7680; border-radius: 3px; display: grid; place-items: center;
+               font-style: normal; font-size: 11px; color: #fff; }
+  .w-check i.on { background: #1A73E8; border-color: #1A73E8; }
+  .lv { position: absolute; border: 1px solid #C9CED4; background: #fff; overflow: hidden; }
+  .lv table { border-collapse: collapse; table-layout: fixed; }
+  .lv th { font-weight: 400; text-align: left; padding: 4px 6px; height: 25px; border-right: 1px solid #E5E5E5;
+           border-bottom: 1px solid #E5E5E5; color: #1F2933; white-space: nowrap; overflow: hidden; }
+  .lv td { padding: 0 6px; height: 21px; border-right: 1px solid #F0F0F0; border-bottom: 1px solid #F0F0F0;
+           white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .lv tr.sel td { background: #CCE8FF; }
+  .lv tr.viol td { background: #FCE8E6; color: #D93025; }
+  .kpi { position: absolute; border: 1px solid #E2E6EA; border-radius: 6px; background: #fff; }
+  .kpi .t { position: absolute; left: 12px; top: 10px; color: #6B7680; }
+  .kpi .v { position: absolute; left: 12px; top: 33px; font-family: "Segoe UI Semibold", "Segoe UI"; font-weight: 600; font-size: 26.6px; }
+  .chartbox { position: absolute; border: 1px solid #E2E6EA; border-radius: 6px; }
+
+  /* single-screen export mode */
+  body.screen-mode { background: #fff; }
+  body.screen-mode .win { box-shadow: none; border-radius: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ----------------------------------------------------------------------
+// Small builders for Win32-style controls (positions match the C++ code)
+// ----------------------------------------------------------------------
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const title  = (x,y,t) => `<div class="w-title" style="left:${x}px;top:${y}px">${esc(t)}</div>`;
+const label  = (x,y,t,extra="") => `<div class="w-label" style="left:${x}px;top:${y}px;${extra}">${esc(t)}</div>`;
+const edit   = (x,y,w,v,o={}) => `<div class="w-edit ${o.ph?'ph':''} ${o.multi?'multi':''}" style="left:${x}px;top:${y}px;width:${w}px;${o.h?`height:${o.h}px;`:''}">${o.pw?'&#9679;'.repeat(v):esc(v)}</div>`;
+const combo  = (x,y,w,v) => `<div class="w-combo" style="left:${x}px;top:${y}px;width:${w}px">${esc(v)}</div>`;
+const btn    = (x,y,w,h,t,o={}) => `<div class="w-btn ${o.dis?'dis':''} ${o.def?'def':''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${esc(t)}</div>`;
+const check  = (x,y,t,on) => `<div class="w-check" style="left:${x}px;top:${y}px"><i class="${on?'on':''}">${on?'&#10003;':''}</i>${esc(t)}</div>`;
+function listview(x,y,w,h,cols,rows,o={}) {
+  let head = cols.map(c=>`<th style="width:${c[1]}px">${esc(c[0])}</th>`).join("");
+  let body = rows.map((r,i)=>{
+    let cls = (o.sel===i?'sel ':'') + (o.rowClass?o.rowClass(r,i):'');
+    return `<tr class="${cls}">${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`;
+  }).join("");
+  return `<div class="lv" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><table>${'<colgroup>'+cols.map(c=>`<col style="width:${c[1]}px">`).join('')+'</colgroup>'}<tr>${head}</tr>${body}</table></div>`;
+}
+// A window with a Windows 11 style title bar
+function win(caption, w, h, inner) {
+  return `<div class="win" style="width:${w}px;height:${h}px">
+    <div class="titlebar"><div class="tico"></div><div class="ttl">${esc(caption)}</div>
+      <div class="wb">&#8212;</div><div class="wb">&#9744;</div><div class="wb">&#10005;</div></div>
+    <div class="client">${inner}</div></div>`;
+}
+// The main window: header bar, sidebar, and a content panel (1079 x 668)
+const MODULES = ["Dashboard","Requests","Noise Monitor","Areas","Sensors","Units","Staff","Users","Activity Log"];
+function mainWindow(active, content) {
+  const W = 1280, H = 760, cw = W - 2;
+  let nav = MODULES.map((m,i)=>`<div class="m-nav ${i===active?'active':''}" style="top:${16+i*42}px">${m}</div>`).join("");
+  return win("MonitorEveryPart", W, H, `
+    <div class="m-header"><div class="m-logo"></div><div class="m-brand">MonitorEveryPart</div>
+      <div class="m-user" style="left:${cw-640}px;width:290px">Sara Ahmed  (Admin)</div>
+      <div class="m-clock" style="left:${cw-340}px">Thu 10 Dec 2026&nbsp;&nbsp;14:32:08</div>
+      ${btn(cw-110,14,90,32,"Logout")}</div>
+    <div class="m-side">${nav}</div>
+    <div class="m-content">${content}</div>`);
+}
+const CW = 1077, CH = 667;   // content panel size
+
+// ---------------------------- DASHBOARD -------------------------------
+function dashboardContent() {
+  const kpis = [["Open Requests","5","#1A73E8"],["Critical Open","1","#D93025"],["Units Available","4 / 7","#1E8E3E"],
+                ["Staff On Duty","6 / 10","#1F2933"],["Areas Over Limit","2 / 6","#D93025"],["Avg Response","7.4 min","#1F2933"]];
+  const gap = 12, cardW = Math.floor((CW - 48 - 5*gap)/6);
+  let cards = kpis.map((k,i)=>`<div class="kpi" style="left:${24+i*(cardW+gap)}px;top:64px;width:${cardW}px;height:84px">
+      <div class="t">${k[0]}</div><div class="v" style="color:${k[2]}">${k[1]}</div></div>`).join("");
+  // chart
+  const bars = [["Downtown Market",68.4,65],["East Industrial",72.1,75],["Hospital Quarter",47.3,50],
+                ["North Residential",49.0,55],["Riverside Housing",58.2,55],["University Campus",44.6,50]];
+  const bx = 24, by = 164, bw = CW-48, bh = 232;
+  const pl = bx+50, pr = bx+bw-16, pt = by+48, pb = by+bh-34, ph = pb-pt, max = 120;
+  let svg = `<svg class="abs" style="left:0;top:0" width="${CW}" height="${CH}">`;
+  for (let db=0; db<=max; db+=20) { const y = pb - db*ph/max;
+    svg += `<line x1="${pl}" y1="${y}" x2="${pr}" y2="${y}" stroke="#E2E6EA"/>
+            <text x="${pl-34}" y="${y+4}" font-size="13" fill="#6B7680" font-family="Segoe UI">${db}</text>`; }
+  const slot = (pr-pl)/bars.length;
+  bars.forEach((b,i)=>{ const sl = pl+i*slot, l = sl+slot/4, r = sl+slot-slot/4, top = pb - b[1]*ph/max;
+    const col = b[1] > b[2] ? "#D93025" : (b[1] >= b[2]-5 ? "#E37400" : "#1E8E3E");
+    const ly = pb - b[2]*ph/max;
+    svg += `<rect x="${l}" y="${top}" width="${r-l}" height="${pb-top}" fill="${col}"/>
+            <text x="${l}" y="${top-6}" font-size="13.3" font-weight="600" fill="#1F2933" font-family="Segoe UI Semibold, Segoe UI">${b[1].toFixed(1)}</text>
+            <line x1="${sl+6}" y1="${ly}" x2="${sl+slot-6}" y2="${ly}" stroke="#D93025" stroke-width="2"/>
+            <text x="${sl+slot/2}" y="${pb+20}" text-anchor="middle" font-size="13.3" fill="#1F2933" font-family="Segoe UI">${b[0]}</text>`; });
+  svg += `</svg>`;
+  const reqRows = [["REQ-0008","Noise Violation","Low","Riverside Housing","New","2026-12-10 14:29"],
+                   ["REQ-0007","Fire Alarm","Critical","East Industrial","On Scene","2026-12-10 14:05"],
+                   ["REQ-0006","Vehicle Collision","High","Downtown Market","Dispatched","2026-12-10 13:52"],
+                   ["REQ-0005","Gunshot","High","North Residential","Dispatched","2026-12-10 13:40"],
+                   ["REQ-0004","Medical","Medium","Hospital Quarter","New","2026-12-10 13:21"],
+                   ["REQ-0003","Glass Break","Medium","Downtown Market","Resolved","2026-12-10 12:47"],
+                   ["REQ-0002","Scream / Distress","High","Riverside Housing","Resolved","2026-12-10 11:58"],
+                   ["REQ-0001","Explosion","Critical","East Industrial","False Alarm","2026-12-10 10:14"]];
+  return title(24,14,"Dashboard") + btn(CW-124,16,100,30,"Refresh") + cards +
+    `<div class="chartbox" style="left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px"></div>` +
+    `<div class="abs" style="left:${bx+14}px;top:${by+10}px;font-weight:600">Latest noise level by area (dB)&nbsp;&nbsp; - &nbsp;&nbsp;red line = current day limit</div>` +
+    svg + `<div class="abs" style="left:24px;top:410px;font-weight:600">Latest 10 requests</div>` +
+    listview(24,436,CW-48,CH-436-16,[["Request No",100],["Type",150],["Severity",90],["Area",170],["Status",110],["Created",150]],reqRows);
+}
+
+// ----------------------------- REQUESTS -------------------------------
+function requestsContent(withDialog) {
+  let x = 24, w = 240, y = 64, f = "";
+  f += label(x,y,"Type") + combo(x,y+20,w,"Fire Alarm"); y += 54;
+  f += label(x,y,"Severity") + combo(x,y+20,w,"Critical"); y += 54;
+  f += label(x,y,"Area") + combo(x,y+20,w,"East Industrial"); y += 54;
+  f += label(x,y,"Caller name") + edit(x,y+20,w,"Bilal Hussain"); y += 54;
+  f += label(x,y,"Caller phone (digits only)") + edit(x,y+20,w,"03001234567"); y += 54;
+  f += label(x,y,"Source") + combo(x,y+20,w,"Phone Call"); y += 54;
+  f += label(x,y,"Description") + edit(x,y+20,w,"Smoke and alarm from warehouse 4, night shift workers outside.",{multi:true,h:64}); y += 96;
+  f += btn(x,y,116,32,"Create Request") + btn(x+124,y,116,32,"Clear");
+  const lx = 290, lw = CW-290-24;
+  f += combo(lx,64,150,"All statuses") + edit(lx+160,64,220,"Search request no or area",{ph:true}) + btn(lx+390,63,90,28,"Search");
+  const rows = [["REQ-0008","Noise Violation","Low","Riverside Housing","New","-","14:29"],
+                ["REQ-0007","Fire Alarm","Critical","East Industrial","New","-","14:05"],
+                ["REQ-0006","Vehicle Collision","High","Downtown Market","Dispatched","AMB-02","13:52"],
+                ["REQ-0005","Gunshot","High","North Residential","Dispatched","POL-01","13:40"],
+                ["REQ-0004","Medical","Medium","Hospital Quarter","On Scene","AMB-01","13:21"],
+                ["REQ-0003","Glass Break","Medium","Downtown Market","Resolved","POL-02","12:47"],
+                ["REQ-0002","Scream / Distress","High","Riverside Housing","Resolved","POL-03","11:58"],
+                ["REQ-0001","Explosion","Critical","East Industrial","False Alarm","FIRE-02","10:14"]]
+                .map(r=>[r[0],r[1],r[2],r[3],r[4],r[5],"2026-12-10 "+r[6]]);
+  f += listview(lx,100,lw,CH-100-112,[["Request No",90],["Type",130],["Severity",70],["Area",140],["Status",90],["Unit",70],["Created",120]],rows,{sel:1});
+  f += `<div class="abs" style="left:${lx}px;top:${CH-104}px;width:${lw}px;line-height:1.45">Caller: Bilal Hussain (03001234567)&nbsp;&nbsp; Source: Phone Call&nbsp;&nbsp; Dispatched: -&nbsp;&nbsp; On scene: -&nbsp;&nbsp; Closed: -<br>Smoke and alarm from warehouse 4, night shift workers outside.</div>`;
+  ["Dispatch Unit","Mark On Scene","Resolve","False Alarm"].forEach((t,i)=>{ f += btn(lx+i*136,CH-48,126,32,t,{dis:i===1}); });
+  f = title(24,16,"Emergency Requests") + f;
+  if (withDialog) {
+    const units = [["FIRE-01","Fire","East Industrial","FTR-2210"],["FIRE-02","Fire","Downtown Market","FTR-2211"],
+                   ["AMB-01","Ambulance","Hospital Quarter","AMB-4471"],["POL-02","Police","Riverside Housing","POL-7802"],
+                   ["POL-03","Police","University Campus","POL-7803"]];
+    const d = title(20,12,"Dispatch Unit") + label(20,50,"Request REQ-0007 (Fire Alarm).  Recommended unit type: Fire") +
+              label(20,80,"Available units") +
+              listview(20,102,520,200,[["Unit",90],["Type",100],["Base Area",190],["Vehicle",110]],units,{sel:0}) +
+              btn(300,316,115,32,"Dispatch",{def:true}) + btn(425,316,115,32,"Cancel");
+    f += `<div class="abs" style="left:${(CW-576)/2+40}px;top:${(CH-400)/2-30}px">${win("Dispatch Unit",576,400,d)}</div>`;
+  }
+  return f;
+}
+
+// --------------------------- NOISE MONITOR ----------------------------
+function noiseContent() {
+  let x = 24, w = 240, y = 64, f = title(24,16,"Noise Monitor");
+  f += label(x,y,"Sensor") + combo(x,y+20,w,"SN-010 - Riverside Housing (Online)"); y += 54;
+  f += label(x,y,"Noise level (dB, 20-140)") + edit(x,y+20,w,"",{}); y += 60;
+  f += btn(x,y,w,32,"Save Reading"); y += 64;
+  f += label(x,y,"Simulation") + btn(x,y+22,w,32,"Stop Simulation");
+  f += `<div class="abs" style="left:${x}px;top:${y+62}px;width:${w}px;line-height:1.4">Running. Auto-created request(s): <b style="color:#D93025">REQ-0008</b></div>`;
+  f += `<div class="abs" style="left:${x}px;top:${y+130}px;width:${w}px;line-height:1.4">Day limits apply now (06:00 - 22:00).</div>`;
+  const lx = 290;
+  f += label(lx,68,"Latest 50 readings (violations in red)") + btn(lx+330,62,90,28,"Refresh");
+  const data = [["14:32:08","SN-010","Riverside Housing","Residential","61.8",1],["14:32:08","SN-008","Downtown Market","Commercial","63.2",0],
+    ["14:32:08","SN-007","Downtown Market","Commercial","68.4",1],["14:32:08","SN-006","East Industrial","Industrial","72.1",0],
+    ["14:32:08","SN-005","East Industrial","Industrial","66.9",0],["14:32:08","SN-004","Hospital Quarter","Silence Zone","47.3",0],
+    ["14:32:08","SN-003","Hospital Quarter","Silence Zone","52.6",1],["14:32:08","SN-002","North Residential","Residential","49.0",0],
+    ["14:32:08","SN-001","North Residential","Residential","44.2",0],["14:32:05","SN-010","Riverside Housing","Residential","58.2",1],
+    ["14:32:05","SN-008","Downtown Market","Commercial","59.7",0],["14:32:05","SN-007","Downtown Market","Commercial","61.5",0],
+    ["14:32:05","SN-006","East Industrial","Industrial","77.4",1],["14:32:05","SN-005","East Industrial","Industrial","69.0",0],
+    ["14:32:05","SN-004","Hospital Quarter","Silence Zone","43.1",0],["14:32:05","SN-003","Hospital Quarter","Silence Zone","45.8",0],
+    ["14:32:05","SN-002","North Residential","Residential","51.2",0],["14:32:05","SN-001","North Residential","Residential","47.6",0],
+    ["14:32:02","SN-010","Riverside Housing","Residential","71.9",1],["14:32:02","SN-008","Downtown Market","Commercial","64.3",0],
+    ["14:32:02","SN-007","Downtown Market","Commercial","57.2",0],["14:32:02","SN-006","East Industrial","Industrial","70.5",0],
+    ["14:32:02","SN-005","East Industrial","Industrial","73.8",0],["14:32:02","SN-004","Hospital Quarter","Silence Zone","49.9",0],
+    ["14:32:02","SN-003","Hospital Quarter","Silence Zone","44.0",0]];
+  const rows = data.map(r=>["2026-12-10 "+r[0],r[1],r[2],r[3],r[4],r[5]?"YES":"no"]);
+  f += listview(lx,100,CW-lx-24,CH-100-20,[["Recorded At",150],["Sensor",80],["Area",160],["Area Type",110],["Level (dB)",80],["Violation",80]],
+                rows,{rowClass:(r)=>r[5]==="YES"?"viol":""});
+  return f;
+}
+
+// ------------------------------ UNITS ---------------------------------
+function unitsContent() {
+  let x = 24, w = 240, y = 64, f = title(24,16,"Response Units");
+  f += label(x,y,"Unit code") + edit(x,y+20,w,"POL-02"); y += 54;
+  f += label(x,y,"Unit type") + combo(x,y+20,w,"Police"); y += 54;
+  f += label(x,y,"Base area") + combo(x,y+20,w,"Riverside Housing"); y += 54;
+  f += label(x,y,"Vehicle number") + edit(x,y+20,w,"POL-7802"); y += 54;
+  f += label(x,y,"Status") + combo(x,y+20,w,"Available"); y += 64;
+  f += btn(x,y,116,32,"Save") + btn(x+124,y,116,32,"Update") + btn(x,y+40,116,32,"Delete") + btn(x+124,y+40,116,32,"Clear");
+  const rows = [["AMB-01","Ambulance","Hospital Quarter","AMB-4471","On Scene"],["AMB-02","Ambulance","North Residential","AMB-4472","Dispatched"],
+                ["FIRE-01","Fire","East Industrial","FTR-2210","Available"],["FIRE-02","Fire","Downtown Market","FTR-2211","Available"],
+                ["POL-01","Police","Downtown Market","POL-7801","Dispatched"],["POL-02","Police","Riverside Housing","POL-7802","Available"],
+                ["POL-03","Police","University Campus","POL-7803","Available"]];
+  f += listview(290,64,CW-290-24,CH-64-20,[["Unit Code",100],["Type",100],["Base Area",180],["Vehicle No",110],["Status",120]],rows,{sel:5});
+  return f;
+}
+
+// --------------------------- ACTIVITY LOG -----------------------------
+function logsContent() {
+  let f = title(24,16,"Activity Log") + label(24,68,"Filter by user:") + combo(128,64,220,"All users") + btn(360,63,90,28,"Refresh");
+  const rows = [["14:32:08","sara.admin","Create Request","REQ-0008 created automatically by sensor SN-010"],
+    ["14:30:41","sara.admin","Simulation","Noise simulation started"],
+    ["14:22:15","ali_ops","Status Change","REQ-0007: Dispatched -> On Scene"],
+    ["14:08:02","ali_ops","Dispatch","FIRE-01 dispatched to REQ-0007"],
+    ["14:05:33","ali_ops","Create Request","REQ-0007 Fire Alarm (Critical) in East Industrial"],
+    ["13:58:10","sara.admin","Create Unit","Unit POL-03 (Police) created"],
+    ["13:54:47","sara.admin","Update Area","Area 'Hospital Quarter' updated"],
+    ["13:40:19","ali_ops","Dispatch","POL-01 dispatched to REQ-0005"],
+    ["13:12:06","-","Login Failed","Wrong password for: ali_ops"],
+    ["13:11:40","ali_ops","Login","Ali Raza logged in as Operator"],
+    ["12:47:55","ali_ops","Status Change","REQ-0003: On Scene -> Resolved"],
+    ["11:02:31","sara.admin","Create User","User 'ali_ops' created as Operator"],
+    ["10:58:12","sara.admin","Login","Sara Ahmed logged in as Admin"],
+    ["10:55:03","-","Create User","First admin 'sara.admin' created during setup"]].map(r=>["2026-12-10 "+r[0],r[1],r[2],r[3]]);
+  f += listview(24,104,CW-48,CH-104-20,[["Time",150],["User",110],["Action",130],["Details",480]],rows);
+  return f;
+}
+
+// ------------------------------ LOGIN ---------------------------------
+function loginWindow() {
+  const c = title(40,28,"MonitorEveryPart") + label(40,66,"Smart Emergency Response & Noise Monitoring","color:#6B7680") +
+    label(40,110,"Username") + edit(40,132,340,"sara.admin",{h:28}) +
+    label(40,172,"Password") + edit(40,194,340,10,{pw:true,h:28}) +
+    btn(40,244,340,34,"Login",{def:true}) +
+    label(40,290,"Too many failed attempts. Please wait 30 seconds.","color:#D93025;display:none");
+  return win("MonitorEveryPart - Login", 440, 400, c);
+}
+
+// ---------------------------- SCREEN MAP ------------------------------
+const SCREENS = {
+  dashboard: () => mainWindow(0, dashboardContent()),
+  requests:  () => mainWindow(1, requestsContent(false)),
+  dispatch:  () => mainWindow(1, requestsContent(true)),
+  noise:     () => mainWindow(2, noiseContent()),
+  units:     () => mainWindow(5, unitsContent()),
+  logs:      () => mainWindow(8, logsContent()),
+  login:     () => loginWindow()
+};
+const z = (html, zoom) => `<div style="zoom:${zoom}">${html}</div>`;
+
+// ------------------------------ ICONS ---------------------------------
+const ICON = {
+  wave: c => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h3l2-6 4 12 3-9 2 3h6"/></svg>`,
+  siren: c => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><path d="M6 18v-6a6 6 0 0 1 12 0v6M4 18h16v3H4zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4"/></svg>`,
+  truck: c => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`,
+  lock: c => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+  flow: c => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6 8.3l4.8 7.6M18 8.3l-4.8 7.6"/></svg>`,
+  users: c => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>`
+};
+
+// ------------------------------ POSTER --------------------------------
+function waves() {
+  let p = "";
+  const lines = [["#D93025",0.55,60,0],["#1A73E8",0.45,90,1.3],["#ffffff",0.18,40,2.2],["#E37400",0.30,120,3.1],["#1A73E8",0.20,70,4.4]];
+  lines.forEach(([c,o,a,ph],k)=>{
+    let d = "M0 " + (250+k*22);
+    for (let x=0; x<=2000; x+=10) {
+      const env = Math.sin(x/2000*Math.PI);
+      const y = 250 + k*22 + Math.sin(x/38 + ph)*a*env*Math.sin(x/260+ph) ;
+      d += ` L${x} ${y.toFixed(1)}`;
+    }
+    p += `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${k===0?3:2}"/>`;
+  });
+  return `<svg class="waves" viewBox="0 0 2000 420">${p}</svg>`;
+}
+
+function shotCard(html, n, head, tagHtml, text, extraStyle="") {
+  return `<div class="card shot-card" style="${extraStyle}">${html}
+    <div class="caption"><div class="n">${n}</div><div><h4>${head}${tagHtml}</h4><p>${text}</p></div></div></div>`;
+}
+
+function poster() {
+  const hero = `
+  <div class="hero"><div class="dots"></div>${waves()}
+    <div class="hero-text">
+      <div class="badge-row"><span class="badge red">CITY CONTROL ROOM</span><span class="badge">C++17 &middot; WIN32 API</span><span class="badge">MYSQL 8</span><span class="badge">JWT AUTH</span></div>
+      <div class="brand"><div class="logo"></div><h1>MonitorEveryPart</h1></div>
+      <h2>Smart <b>Emergency Response</b> &amp;<br><b>Noise Monitoring</b> System</h2>
+      <p class="lead">A Windows desktop app that lets a city control room watch noise levels in every area,
+        take emergency calls, and dispatch ambulance, fire and police units, all in one clean screen.</p>
+      <div class="pillars">
+        <div class="pillar"><div class="ico" style="background:rgba(30,142,62,0.22)">${ICON.wave("#7EE2A0")}</div>
+          <div><h3>Noise monitoring</h3><p>Sensors record dB levels that are checked against each area's day and night limits.</p></div></div>
+        <div class="pillar"><div class="ico" style="background:rgba(217,48,37,0.25)">${ICON.siren("#FF9B92")}</div>
+          <div><h3>Emergency requests</h3><p>Create, dispatch, track and close gunshot, fire, collision and noise incidents.</p></div></div>
+        <div class="pillar"><div class="ico" style="background:rgba(26,115,232,0.25)">${ICON.truck("#9CC3FF")}</div>
+          <div><h3>Resources</h3><p>Manage units, staff, areas, sensors and users with role-based access.</p></div></div>
+      </div>
+    </div>
+    <div class="hero-shot">${z(SCREENS.dashboard(), 0.888)}</div>
+    <div class="callout" style="left:780px;top:820px;width:350px"><b><span class="dot" style="background:#1A73E8"></span>Live KPI cards</b>Open, critical, units, staff, areas over limit, avg response.</div>
+    <div class="callout" style="left:1160px;top:820px;width:380px"><b><span class="dot" style="background:#D93025"></span>GDI noise chart</b>Green / amber / red bars with the area's limit drawn as a red line.</div>
+    <div class="callout" style="left:1570px;top:820px;width:340px"><b><span class="dot" style="background:#1E8E3E"></span>Auto-refresh</b>Every 10 seconds, with a live clock in the header.</div>
+  </div>`;
+
+  const sec1 = `
+  <div class="section" style="top:1005px">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Main screens</h2><span class="sub">White theme &middot; header bar &middot; sidebar &middot; one panel per module</span></div>
+    <div class="grid2">
+      ${shotCard(z(SCREENS.dispatch(),0.675),"2","Requests &amp; dispatch",`<span class="tag red">TRANSACTION</span>`,
+        "Auto-numbered REQ-0001 requests, status filter and search. Dispatch lists only <b>Available</b> units and pre-selects the recommended type (Fire Alarm &rarr; Fire).")}
+      ${shotCard(z(SCREENS.noise(),0.675),"3","Noise Monitor",`<span class="tag amber">3 s SIMULATION</span>`,
+        "Manual readings or a 3-second simulation. Violation rows are highlighted red; 3 violations in a row auto-create a Noise Violation request.")}
+    </div>
+  </div>`;
+
+  const sec1b = `
+  <div class="section" style="top:1770px">
+    <div class="grid3">
+      ${shotCard(z(SCREENS.login(),0.86),"4","Secure login",`<span class="tag blue">JWT</span>`,
+        "Salted SHA-256 check, 5 failed tries lock Login for 30 s.","width:416px")}
+      ${shotCard(z(SCREENS.units(),0.5),"5","Units, staff, areas &amp; sensors",`<span class="tag green">CRUD</span>`,
+        "Label above each input, Save / Update / Delete / Clear, click a row to edit.","width:676px")}
+      ${shotCard(z(SCREENS.logs(),0.5),"6","Activity log",`<span class="tag blue">AUDIT</span>`,
+        "Every login, change, dispatch and status change, filterable by user.","width:676px")}
+    </div>
+  </div>`;
+
+  const flowStep = (t,s,bg,fg) => `<div class="step" style="background:${bg};color:${fg}">${t}${s?`<small>${s}</small>`:''}</div>`;
+  const arr = `<span class="arrow">&rarr;</span>`;
+  const sec2 = `
+  <div class="section" style="top:2300px">
+    <div class="grid3">
+      <div class="card info" style="width:640px;height:418px">
+        <h3><span class="ic" style="background:#FCE8E6">${ICON.flow("#D93025")}</span>How a request flows</h3>
+        <div class="flow">
+          ${flowStep("New","created","#E8F0FE","#1A73E8")}${arr}
+          ${flowStep("Dispatched","unit busy","#FEF0E0","#B45A00")}${arr}
+          ${flowStep("On Scene","arrived_at","#FEF0E0","#B45A00")}${arr}
+          ${flowStep("Resolved","unit free","#E6F4EA","#1E8E3E")}
+        </div>
+        <p class="rule">Request and unit change together inside <code>START TRANSACTION &hellip; COMMIT</code>, or
+          <code>ROLLBACK</code> if anything fails. False Alarm also frees the unit.</p>
+        <div class="flow" style="margin-top:22px">
+          ${flowStep("Sensor reading","20&ndash;140 dB","#F1F3F6","#1F2933")}${arr}
+          ${flowStep("Above limit?","day / night 22&ndash;06","#FCE8E6","#D93025")}${arr}
+          ${flowStep("3 in a row","same sensor","#FCE8E6","#D93025")}${arr}
+          ${flowStep("Auto request","Noise Violation","#0F2033","#fff")}
+        </div>
+        <p class="rule" style="margin-top:20px"><b>Recommended unit:</b>
+          <span class="tag blue" style="margin-left:4px">Police</span> gunshot, glass break, scream, noise &nbsp;
+          <span class="tag red" style="margin-left:0">Fire</span> fire alarm, explosion &nbsp;
+          <span class="tag green" style="margin-left:0">Ambulance</span> collision, medical</p>
+      </div>
+      <div class="card info" style="width:640px;height:418px">
+        <h3><span class="ic" style="background:#E8F0FE">${ICON.lock("#1A73E8")}</span>Security built in</h3>
+        <ul class="sec-list">
+          <li><b>JWT HS256</b><span>iss, sub, name, role, iat, exp. Kept in memory only.</span></li>
+          <li><b>SHA-256 + salt</b><span>Random 16-byte salt per user. No default accounts.</span></li>
+          <li><b>Prepared statements</b><span>Every query with user input, so no SQL injection.</span></li>
+          <li><b>requireRole()</b><span>Checks signature, expiry and role before every action.</span></li>
+          <li><b>Login lockout</b><span>5 failed attempts disable Login for 30 seconds.</span></li>
+          <li><b>Secrets in config.ini</b><span>Nothing hard-coded; secret must be 32+ characters.</span></li>
+        </ul>
+      </div>
+      <div class="card info" style="width:468px;height:418px">
+        <h3><span class="ic" style="background:#E6F4EA">${ICON.users("#1E8E3E")}</span>Roles</h3>
+        <table class="roles">
+          <tr><th></th><th>Admin</th><th>Operator</th><th>Viewer</th></tr>
+          <tr><td>Requests &amp; Noise</td><td class="yes">&#10003;</td><td class="yes">&#10003;</td><td class="view">view</td></tr>
+          <tr><td>Areas, Units, Staff</td><td class="yes">&#10003;</td><td class="view">view</td><td class="view">view</td></tr>
+          <tr><td>Delete records</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="no">&mdash;</td></tr>
+          <tr><td>Users</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="no">&mdash;</td></tr>
+        </table>
+        <div class="chips">
+          <span class="chip">C++17</span><span class="chip">Win32 + ComCtl v6</span><span class="chip">MySQL 8</span>
+          <span class="chip l">Connector/C</span><span class="chip l">OpenSSL</span><span class="chip l">jwt-cpp</span>
+          <span class="chip l">CMake</span><span class="chip l">vcpkg</span><span class="chip l">GDI charts</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  const footer = `<div class="footer"><div><b>MonitorEveryPart</b> &nbsp;&middot;&nbsp; First-semester C++ project &nbsp;&middot;&nbsp; github.com/DevHassaMurad/emergency_alert_pf</div>
+    <div style="font-size:15px">Screens rendered from the app's UI layout and sample data</div>
+    <div class="bar"><i style="background:#D93025"></i><i style="background:#E37400"></i><i style="background:#1E8E3E"></i><i style="background:#1A73E8"></i></div></div>`;
+
+  return `<div class="poster">${hero}${sec1}${sec1b}${sec2}${footer}</div>`;
+}
+
+// ------------------------------ RENDER --------------------------------
+const hash = location.hash.replace("#","");
+if (hash.startsWith("screen-") && SCREENS[hash.slice(7)]) {
+  document.body.classList.add("screen-mode");
+  document.getElementById("root").innerHTML = SCREENS[hash.slice(7)]();
+} else {
+  document.getElementById("root").innerHTML = poster();
+}
+</script>
+</body>
+</html>
