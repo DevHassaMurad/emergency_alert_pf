@@ -1,0 +1,10 @@
+{
+  "name": "monitor-every-part",
+  "version-string": "1.0.0",
+  "description": "MonitorEveryPart - emergency response and noise monitoring desktop app",
+  "dependencies": [
+    "libmysql",
+    "openssl",
+    "jwt-cpp"
+  ]
+}

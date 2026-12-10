@@ -66,3 +66,15 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# ---- MonitorEveryPart ----
+# Build output
+build/
+dist/
+vcpkg_installed/
+out/
+.vs/
+
+# Local settings with secrets - never commit
+config.ini
+

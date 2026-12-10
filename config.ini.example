@@ -1,0 +1,18 @@
+# MonitorEveryPart settings
+# Copy this file to config.ini (next to MonitorEveryPart.exe) and fill in your values.
+# Never commit config.ini - it contains your database password and JWT secret.
+
+# MySQL connection
+db_host=127.0.0.1
+db_port=3306
+db_user=root
+db_password=change_me
+db_name=monitor_every_part
+
+# Secret key used to sign login tokens (JWT, HS256).
+# It MUST be at least 32 characters long. Generate a random one, for example in PowerShell:
+#   -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object {[char]$_})
+jwt_secret=replace_this_with_a_long_random_secret_of_48_chars
+
+# How long a login stays valid, in minutes (default 60)
+token_minutes=60
