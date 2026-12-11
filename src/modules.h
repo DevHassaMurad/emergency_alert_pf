@@ -16,9 +16,27 @@
 #include "app_state.h"   // AppConfig, Database, ReportResult
 
 // ----- windows (main.cpp, ui_settings.cpp, ui_setup.cpp, ui_login.cpp, ui_main.cpp) -----
-bool showStartWindow();                          // "Create First Admin" or Login, depending on the users table
+bool showStartWindow();                          // administrator setup or Login, depending on the users table
 void showSettingsWindow(const std::string& reason);  // Database Connection window
 void showSetupWindow();
+void showOnboardingWindow(const std::string& reason, int firstStep = 1);
+void showOnboardingStep(int step);
+HWND createConnectionSetupPanel(HWND parent, const std::string& reason);
+bool saveDatabaseSettings(HWND panel);
+HWND createInitialAccountPanel(HWND parent);
+void refreshInitialAccountPanel(HWND panel);
+bool finishInitialAccountStep(HWND panel);
+
+#define INITIAL_ACCOUNT_ERROR -1
+#define INITIAL_ACCOUNT_EMPTY  0
+#define INITIAL_ACCOUNT_READY  1
+#define INITIAL_ACCOUNT_LOCKED 2
+int getInitialAccountStatus(Database& db);
+bool seedInitialAdministrator(Database& db, std::string& message);
+int validateInitialAdministrator(const std::string& fullName, const std::string& username,
+    const std::string& password, const std::string& confirm, std::string& message);
+bool createInitialAdministrator(AppState& state, const std::string& fullName, const std::string& username,
+    const std::string& password, const std::string& confirm, std::string& message);
 void showLoginWindow();
 void createMainWindow();
 void switchModule(int moduleIndex);
@@ -80,6 +98,7 @@ int  getLatestDatabaseVersion();
 bool getDatabaseVersion(Database& db, int& version);
 int  checkDatabaseStatus(const AppConfig& config, std::string& message);
 bool createOrUpdateDatabase(const AppConfig& config, bool addSampleData, std::string& message);
+bool seedAdminAccount(Database& db, std::string& message);
 
 // ----- Reports and export (reports_data.cpp, module_reports.cpp, report_export.cpp) -----
 struct ReportDefinition {

@@ -85,7 +85,11 @@ struct AppState {
 
     // ----- windows -----
     HWND hSettingsWindow = nullptr;   // Database Connection window (ui_settings.cpp)
-    HWND hSetupWindow = nullptr;
+    HWND hOnboardingWindow = nullptr;
+    HWND onboardingPanels[3] = {};
+    int onboardingStep = 1;
+    bool onboardingDatabaseReady = false;
+    std::string onboardingUsername;
     HWND hLoginWindow = nullptr;
     HWND hMainWindow = nullptr;
     HWND hDispatchWindow = nullptr;

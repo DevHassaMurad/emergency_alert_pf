@@ -270,6 +270,7 @@ void clearSession(AppState& state) {
     state.fullName.clear();
     state.username.clear();
     state.role.clear();
+    state.report = ReportResult();
     state.simulationRunning = false;
 }
 

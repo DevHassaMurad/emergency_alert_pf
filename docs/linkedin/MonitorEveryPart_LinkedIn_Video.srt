@@ -1,0 +1,84 @@
+1
+00:00:00,400 --> 00:00:02,996
+Emergencies don’t wait! Noise doesn’t sleep!
+
+2
+00:00:02,996 --> 00:00:05,178
+And neither should your control room.
+
+3
+00:00:05,900 --> 00:00:10,840
+Phone calls. Paper logs. Endless noise complaints. Sound familiar?
+
+4
+00:00:10,840 --> 00:00:12,786
+Every lost minute matters!
+
+5
+00:00:14,400 --> 00:00:18,512
+Say hello to MonitorEveryPart! Emergency response and noise monitoring,
+
+6
+00:00:18,512 --> 00:00:19,496
+in one smart app.
+
+7
+00:00:20,400 --> 00:00:24,823
+One look at the live dashboard, and you know it all: open requests, free units,
+
+8
+00:00:24,823 --> 00:00:27,231
+and noisy areas. Updated every ten seconds!
+
+9
+00:00:28,400 --> 00:00:32,638
+A call comes in? Log it in seconds! The app picks the right team, fire,
+
+10
+00:00:32,638 --> 00:00:35,562
+ambulance or police, and sends it with one click.
+
+11
+00:00:37,900 --> 00:00:42,027
+Our sensors listen day and night. Three violations in a row? Boom!
+
+12
+00:00:42,027 --> 00:00:44,215
+A request is created automatically.
+
+13
+00:00:45,900 --> 00:00:50,210
+Need reports? Eleven of them, ready for Excel or PDF. And with roles,
+
+14
+00:00:50,210 --> 00:00:54,332
+secure logins, and a full activity log, every action is protected.
+
+15
+00:00:54,900 --> 00:00:56,835
+Want to try it? Just share the app!
+
+16
+00:00:56,835 --> 00:00:59,544
+The setup wizard does the rest in about a minute.
+
+17
+00:01:00,400 --> 00:01:04,690
+And yes, we built it from scratch in C++17! No frameworks.
+
+18
+00:01:04,690 --> 00:01:08,019
+Just clean code we can explain, line by line.
+
+19
+00:01:10,400 --> 00:01:14,734
+We’re Hassan, Mahnoor, Mania, and Asadullah, from Salim Habib University.
+
+20
+00:01:14,734 --> 00:01:16,456
+And this is MonitorEveryPart!
+
+21
+00:01:18,400 --> 00:01:22,146
+So, what should we build next? Drop your ideas in the comments!
+

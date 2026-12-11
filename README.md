@@ -17,16 +17,50 @@ If you have a ready-made `MonitorEveryPart` folder (or ZIP), you do **not** need
 1. Install **XAMPP** (https://www.apachefriends.org) and click **Start** next to *MySQL* in the XAMPP Control Panel.
    (MySQL Server 8 works too.)
 2. Extract the ZIP and double-click **`MonitorEveryPart.exe`**. On a fresh installation it opens
-   **Database Connection**. Enter your MySQL settings (fresh XAMPP: `127.0.0.1`, `3306`, `root`, empty password).
-3. Click **Test Connection**, then **Create / Update Database** and **Save and Continue**.
-   The app creates missing tables, optionally adds sample data and saves `config.ini` with a random token secret.
-4. Create the first admin, then log in. You can reopen **Database Settings** from the login window.
+   the three-step **Initial Setup** window.
+3. **Database:** enter your MySQL settings (fresh XAMPP: `127.0.0.1`, `3306`, `root`, empty password).
+   Test the connection and click **Continue**. If needed, confirm database creation / update;
+   sample data is optional. The app saves your connection settings.
+4. **Administrator:** create your own first admin or click **Use demo admin (admin@gmail.com)**.
+   If an active administrator already exists, Continue keeps that account and its password.
+5. **Ready:** review the database and account summary, then click **Go to Login**.
+
+You can reopen the wizard using **Initial Setup** on the login screen. **Back** returns to
+the previous step and keeps connection input. Completed database/account changes remain
+saved if you cancel; reopening setup checks what already exists. **Database Settings**
+also remains available for changing the connection directly.
 
 Database updates keep existing data. The optional developer `setup.bat` / `database/schema.sql`
 route resets the database when requested; normal users can use the window above instead.
 
-The current build includes the existing database setup work. Reports have partial source code only;
-there is no Reports screen or export interface in this build.
+### Requested demo administrator
+
+The wizard's **Use demo admin** button applies the seed on an empty database, so no external
+script is needed for first setup. As an alternative, after saving your database settings,
+close the app and double-click **`seed_admin.bat`**
+(available in the project and packaged app folders). It creates an active Admin named
+`admin@gmail.com` with the demo password requested for this project. Password storage uses
+the existing salted SHA-256 hash; the executable contains only the seed hash and salt.
+It never resets an existing password or promotes an existing non-admin account.
+You can also run `MonitorEveryPart.exe --seed-admin` from the packaged folder.
+
+Normal startup offers the administrator setup step when there are no users. After login,
+an Admin can create additional accounts in **Users**; there is no public registration screen.
+
+### Reports and exports
+
+Open **Reports & Export** in the sidebar. Choose one of the 11 reports, select From and To
+dates when enabled, then click **Run Report**. Both dates are inclusive. The preview shows
+up to 1,000 rows; **Export CSV** and **Export HTML** save every row returned by the report.
+Noise and activity-log reports each return at most 50,000 rows; use a narrower date range
+for larger histories. All three existing roles can view and export reports.
+
+Reports include requests by type or area, noise violations by area, unit activity, and
+data lists for requests, readings, activity logs, units, staff, areas and sensors.
+CSV opens in Excel and preserves Unicode, commas, quotes and line breaks. Spreadsheet
+formula-like values are saved as text. HTML is a standalone printable table: open it in
+a browser and print or save as PDF. Changing the report or dates clears the preview and
+disables export until you run the report again. Empty reports can still export headings.
 
 ### Building it yourself, the easy way
 
@@ -50,11 +84,12 @@ The Visual Studio route in section 1 still works too.
 
 | File | For |
 |---|---|
+| `docs/MonitorEveryPart_Presentation_Flow.pdf` | Demo order, simple speaking cues, flow diagrams and viva reminders |
 | `docs/MonitorEveryPart_User_Manual.pdf` | Operators and admins: installing, logging in, every module, troubleshooting |
 | `docs/MonitorEveryPart_Technical_Documentation.pdf` | Developers and the viva: architecture, database, security, logic, build, tests |
 
 The PDFs are made from the HTML in `docs/manual/`. After editing them, run `docs\manual\make_pdfs.bat`
-(it uses Microsoft Edge, already on Windows).
+(it uses installed Microsoft Edge or Google Chrome; set `PDF_BROWSER` to choose one).
 
 ---
 
@@ -111,46 +146,29 @@ The first build downloads and compiles the libraries, which can take 20 to 60 mi
 The result is in `dist\MonitorEveryPart\`: `MonitorEveryPart.exe` plus the DLLs it needs.
 Make sure `config.ini` is in that folder, then double-click `MonitorEveryPart.exe`.
 
-On the first start you see **Create First Admin**. Create your admin account, then log in.
+On the first start, complete **Initial Setup**: Database, Administrator, Ready, then log in.
 
 ---
 
 ## 2. Architecture
 
-```
-                         +-------------------+
-                         |     main.cpp      |  wWinMain: read config.ini, connect MySQL,
-                         |  (message loop)   |  pick Setup or Login, run the message loop
-                         +---------+---------+
-                                   |
-            +----------------------+----------------------+
-            |                      |                      |
-   +--------v--------+    +--------v--------+    +--------v---------+
-   |  ui_setup.cpp   |    |  ui_login.cpp   |    |   ui_main.cpp    |
-   | Create 1st Admin|--->|  Login window   |--->| header + sidebar |
-   +-----------------+    +-----------------+    | + module panels  |
-                                                 +--------+---------+
-                                                          | switchModule()
-     +-------------+-------------+-------------+----------+--+-------------+------------+-----------+
-     |             |             |             |             |             |            |           |
- dashboard     requests       noise         areas        sensors        units        staff    users / logs
- (+ _draw)   (+ _dispatch) (+ noise_logic)
-     |             |             |             |             |             |            |           |
-     +-------------+-------------+------+------+-------------+-------------+------------+-----------+
-                                        |
-                  +---------------------+---------------------+
-                  |                                           |
-          +-------v--------+                          +-------v--------+
-          |    auth.cpp    |  requireRole(), JWT,     |  database.cpp  |  Database class:
-          |                |  hashing, logActivity() |                |  prepared statements,
-          +-------+--------+------------------------->+-------+--------+  transactions
-                                                              |
-                                                       +------v------+
-                                                       |   MySQL 8   |
-                                                       +-------------+
+```text
+main.cpp: prepare UI, read config.ini and check database / migrations
+  Missing settings or database problem -> Initial Setup: Database
+  Ready database with no users         -> Initial Setup: Administrator
+  Ready database with users            -> Login
 
- helpers.cpp: toWide/toNarrow, config reader, control helpers, fonts, colours (used by everyone)
- app_state.h: the ONE AppState struct (db, token, user, role, window handles, fonts)
+Initial Setup: Database -> Administrator -> Ready -> Login
+  ui_onboarding.cpp controls the three panels and navigation.
+  ui_settings.cpp + database_setup.cpp save settings / apply migrations.
+  ui_setup.cpp + initial_setup.cpp handle the first administrator.
+
+Login -> auth.cpp password check + JWT -> ui_main.cpp -> Dashboard
+  Sidebar: Requests, Noise, Areas, Sensors, Units, Staff, Users, Logs, Reports
+  Protected actions -> requireRole -> prepared queries -> MySQL / MariaDB
+  Reports -> ReportResult snapshot -> CSV / printable HTML
+
+Shared state: app_state.h. Shared UI helpers: helpers*.cpp.
 ```
 
 ### Files
@@ -163,7 +181,7 @@ On the first start you see **Create First Admin**. Create your admin account, th
 | `src/helpers_controls.cpp` | create and read controls (labels, edits, combos, lists, date pickers) |
 | `src/database.h/.cpp` | `Database` class (the only class): connect, `execute`, `query`, transactions |
 | `src/auth.h/.cpp` | SHA-256 + salt, login, JWT create/verify, `requireRole`, `logActivity` |
-| `src/ui_setup.cpp` | "Create First Admin" window |
+| `src/ui_onboarding.cpp`, `src/ui_setup.cpp`, `src/initial_setup.cpp` | three-step initial setup, account form and bootstrap rules |
 | `src/ui_login.cpp` | login window with a 5-attempt / 30-second lock |
 | `src/ui_main.cpp` | main window: header, clock, sidebar, panel switching, logout |
 | `src/ui_toast.cpp` | toast messages that fade in and out (success / info / warning) |
@@ -176,6 +194,9 @@ On the first start you see **Create First Admin**. Create your admin account, th
 | `src/module_areas.cpp`, `module_sensors.cpp`, `module_units.cpp`, `module_staff.cpp` | CRUD modules |
 | `src/module_users.cpp` | user management (Admin only) |
 | `src/module_logs.cpp` | activity log viewer |
+| `src/admin_seed.cpp`, `seed_admin.bat` | explicit demo admin seeder, preserving existing accounts |
+| `src/module_reports.cpp`, `src/reports_data.cpp` | report selection, date filters, queries and preview |
+| `src/report_format.cpp`, `src/report_export.cpp` | escaped UTF-8 CSV / printable HTML and Save As dialogs |
 
 ### Roles
 
@@ -204,8 +225,8 @@ while (GetMessageW(&message, nullptr, 0, 0) > 0) {
 ```
 Windows puts every event (mouse click, key press, timer tick, "please repaint") into a queue as a
 **message**. `GetMessageW` waits for the next one, and `DispatchMessageW` hands it to the **window procedure**
-(WndProc) of the window it belongs to. The loop ends when `PostQuitMessage` is called, which happens when the
-login window is destroyed.
+(WndProc) of the window it belongs to. The loop ends when `PostQuitMessage` is called, for example when the login window is
+destroyed or first-run onboarding is cancelled with no login window open.
 
 ### 3.2 How a button click reaches WndProc (WM_COMMAND)
 Every control is created with an ID, for example `#define IDC_UNITS_SAVE 3006`. When you click the button,
@@ -282,6 +303,37 @@ message in the queue every 3000 ms. The noise panel's WndProc handles it by call
 
 ## 4. Manual test checklist
 
+For onboarding: start from an extracted folder without config.ini; check Database,
+Administrator and Ready, including Back, Cancel and keyboard navigation. Try custom admin
+creation and the demo option on separate empty databases. Reopen Initial Setup from Login
+and confirm that existing accounts cannot be replaced. With a stopped database, verify
+the connection error keeps the form available. Cancelling first-run setup should exit;
+cancelling from Login should return to Login.
+
+For the new reports workflow: run `seed_admin.bat` after configuring the database, log in
+as `admin@gmail.com`, open **Reports & Export**, run a request summary, export CSV and HTML,
+and open both files. Change the dates and confirm that export is disabled until rerun.
+Check an empty date range, a reversed range, and a resource report (dates disabled).
+The Save As dialog, window layout, and opening exports in Excel/browser require manual checks.
+
+Optional database integration checks (MSYS2 tools must be on PATH):
+
+```powershell
+cmake -B build-checks -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DMONITOR_BUILD_TESTS=ON -DJWT_CPP_INCLUDE_DIR="$PWD\build-mingw\jwt-cpp-0.7.1\include"
+cmake --build build-checks --target MonitorEveryPartChecks --parallel 2
+$env:MONITOR_SEED_PASSWORD = Read-Host 'Requested demo seed password'
+.\build-checks\MonitorEveryPartChecks.exe
+Remove-Item Env:MONITOR_SEED_PASSWORD
+```
+
+Checks use a new `monitor_reports_test_<process id>` database and remove it afterward.
+They never use the app's configured database. Override connection details with
+`MONITOR_TEST_HOST`, `MONITOR_TEST_PORT`, `MONITOR_TEST_USER`, `MONITOR_TEST_PASSWORD`
+when needed (defaults: `127.0.0.1:3306`, `root`, empty database password).
+They verify first-admin field validation, creation and rollback on log failure,
+existing/inactive account protection, seed idempotence, login and password preservation, every report query,
+inclusive date boundaries, summary calculations, empty results and export text escaping.
+
 1. Run `schema.sql`, start the app, then create the first admin (try a weak password first: it must be refused).
 2. Log in with a wrong password 5 times: the Login button is disabled for 30 seconds.
 3. Users: create `operator1` (Operator) and `viewer1` (Viewer). Try to deactivate yourself: it must be refused.
@@ -326,3 +378,13 @@ message in the queue every 3000 ms. The noise panel's WndProc handles it by call
 
 10. **What does `requireRole()` check, and when is it called?**
     It verifies the JWT signature, issuer and expiry, reads the role claim and compares it with the allowed roles. It is called before opening a module and before every save, update, delete, dispatch and status change. Buttons are also greyed out for roles that may not use them.
+
+## 6. Presentation flow
+
+Use [the presentation walkthrough](docs/MonitorEveryPart_Presentation_Flow.pdf) for a
+short demo: purpose -> onboarding -> login -> dashboard -> resources -> noise alert ->
+request dispatch and resolution -> report export -> activity log -> logout.
+The editable walkthrough is [presentation_flow.html](docs/manual/presentation_flow.html).
+It explains the distinction between MySQL credentials and app credentials, hashing and
+encryption, simulated readings and hardware readings, and preview limits versus export limits.
+The diagrams describe implemented behavior; older module screenshots are illustrative.

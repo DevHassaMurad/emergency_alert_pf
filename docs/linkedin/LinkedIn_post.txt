@@ -1,0 +1,23 @@
+🚨 Emergencies don't wait. Noise doesn't sleep.
+
+For our semester project at Salim Habib University, we built MonitorEveryPart: a Windows desktop app for a city control room, written from scratch in C++17.
+
+What it does:
+📈 Live dashboard: open requests, available units, staff on duty and areas over the noise limit, refreshed every 10 seconds
+🚑 Smart dispatch: log a call and send the recommended unit (Fire, Ambulance or Police) in one click
+🔊 Noise monitoring: sensors checked against day and night limits; 3 violations in a row create a request automatically
+📊 Reports & export: 11 reports, CSV for Excel and printable HTML / PDF
+🔒 Secure access: Admin, Operator and Viewer roles, JWT sessions, salted SHA-256 passwords and a full activity log
+⚙️ Easy setup: a built-in wizard connects to XAMPP / MySQL and creates its own database
+
+Built with C++17 · Win32 API · MySQL / MariaDB · OpenSSL · JWT · CMake. No frameworks: every line written and explained by our team.
+
+👥 The team
+Hassan Durra Murad (F26CSC003)
+Mahnoor Saeed (F26CSC023)
+Mania (F26CSC035)
+Asadullah Unar (F26CSC013)
+
+What feature should we build next? Tell us in the comments 👇
+
+#Cplusplus #StudentProject #SalimHabibUniversity #SoftwareEngineering #ComputerScience #Win32 #MySQL

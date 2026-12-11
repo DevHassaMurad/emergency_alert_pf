@@ -6,7 +6,7 @@
 //   - Create / Update Database  : create the database and run the migrations
 //                                 (database_setup.cpp), optionally add sample data
 //   - Save and Continue         : write config.ini next to the exe and go on
-//                                 to "Create First Admin" or the login window
+//                                 to the administrator step or login window
 // It opens by itself when config.ini is missing or the database cannot be
 // used, and from the "Database Settings" button on the login window.
 // =====================================================================
@@ -124,29 +124,40 @@ static bool makeSureDatabaseIsReady(HWND window, const AppConfig& config) {
     return handleCreateClick(window);  // asks first, then creates / updates
 }
 
-// "Save and Continue": checks the database, writes config.ini and opens the next window.
-static void handleSaveClick(HWND window) {
+// Checks and saves connection settings for either the standalone window or
+// onboarding step one. Returns true only after the database can be used.
+bool saveDatabaseSettings(HWND window) {
     AppConfig config;
     if (!readSettingsForm(window, config) || !makeSureDatabaseIsReady(window, config)) {
-        return;
+        return false;
     }
     // A new random secret for the login tokens when there is none yet:
     // two 16-byte salts = 32 random bytes = 64 hex characters.
     if (config.jwtSecret.size() < 32) {
         config.jwtSecret = generateSalt() + generateSalt();
     }
+    if (config.jwtSecret.size() < 32) {
+        showError(window, "Could not generate the login secret. Please try again.");
+        return false;
+    }
     if (!writeConfigFile(getExeFolder() + "\\config.ini", config)) {
         showError(window, "Could not save config.ini next to MonitorEveryPart.exe.\n\n"
                           "Move the MonitorEveryPart folder to a place you can write to, for example "
                           "Documents or the Desktop (not Program Files, and not inside the ZIP file).");
-        return;
+        return false;
     }
     appState.config = config;
     if (!appState.db.connect(config.dbHost, config.dbPort, config.dbUser, config.dbPassword, config.dbName)) {
         setStatus(window, "Could not connect: " + appState.db.getLastErrorText(), COLOR_RED);
-        return;
+        return false;
     }
-    // Open "Create First Admin" or the login window, then close this one.
+    return true;
+}
+
+// Saves settings in the standalone window, then opens setup or login.
+static void handleSaveClick(HWND window) {
+    if (!saveDatabaseSettings(window)) return;
+    // Open the administrator step or login window, then close this one.
     if (showStartWindow()) {
         DestroyWindow(window);
     }
@@ -224,18 +235,28 @@ static LRESULT CALLBACK settingsWindowProc(HWND window, UINT message, WPARAM wPa
         DestroyWindow(window);
         return 0;
     case WM_DESTROY:
+        // The wizard reuses these controls in a child panel, not a top-level window.
+        if (window != appState.hSettingsWindow) return 0;
         appState.hSettingsWindow = nullptr;
+        if (appState.hOnboardingWindow != nullptr) return 0;
         if (appState.hLoginWindow != nullptr) {
-            // Opened from the login window: show it again (unless setup is open now).
-            if (appState.hSetupWindow == nullptr) {
-                ShowWindow(appState.hLoginWindow, SW_SHOW);
-            }
-        } else if (appState.hSetupWindow == nullptr) {
+            showLoginWindow();
+        } else {
             PostQuitMessage(0);  // nothing else is open: the program ends
         }
         return 0;
     }
     return handlePanelDefault(window, message, wParam, lParam);
+}
+
+// Builds the existing connection form as onboarding's first child panel.
+// Navigation belongs to the wizard; Test and Create / Update stay on this form.
+HWND createConnectionSetupPanel(HWND parent, const std::string& reason) {
+    HWND panel = createPanelWindow(parent, L"MEPConnectionSetupPanel", settingsWindowProc);
+    buildSettingsControls(panel, reason);
+    DestroyWindow(GetDlgItem(panel, IDC_SETTINGS_SAVE));
+    DestroyWindow(GetDlgItem(panel, IDC_SETTINGS_CANCEL));
+    return panel;
 }
 
 // Opens the Database Connection window in the centre of the screen.

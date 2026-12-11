@@ -14,7 +14,7 @@
 #define IDC_MAIN_LOGOUT     101
 #define IDC_MAIN_USER_LABEL 102
 #define IDC_MAIN_CLOCK      103
-#define IDC_SIDEBAR_FIRST   110   // 110 ... 118, one per module
+#define IDC_SIDEBAR_FIRST   110   // 110 ... 119, one per module
 
 #define CLOCK_TIMER_ID  1
 #define HEADER_HEIGHT   60
@@ -33,6 +33,7 @@ static std::string getModuleName(int moduleIndex) {
     case MODULE_STAFF:     return "Staff";
     case MODULE_USERS:     return "Users";
     case MODULE_LOGS:      return "Activity Log";
+    case MODULE_REPORTS:   return "Reports & Export";
     }
     return "";
 }
@@ -85,7 +86,7 @@ static void buildMainControls(HWND window) {
         HWND button = CreateWindowExW(0, L"BUTTON", toWide(getModuleName(i)).c_str(),
                                       WS_CHILD | BS_OWNERDRAW, 0, 0, 10, 10, window,
                                       (HMENU)(INT_PTR)(IDC_SIDEBAR_FIRST + i), appState.hInstance, nullptr);
-        // Unfinished modules have no label or panel yet, so keep them hidden.
+        // Only named modules are shown; Users is restricted to Admins.
         bool visible = !getModuleName(i).empty() && ((i != MODULE_USERS) || isAdmin);
         ShowWindow(button, visible ? SW_SHOW : SW_HIDE);
     }
@@ -99,6 +100,7 @@ static void buildMainControls(HWND window) {
     appState.panels[MODULE_STAFF] = createStaffPanel(window);
     appState.panels[MODULE_USERS] = isAdmin ? createUsersPanel(window) : nullptr;
     appState.panels[MODULE_LOGS] = createLogsPanel(window);
+    appState.panels[MODULE_REPORTS] = createReportsPanel(window);
 }
 
 // Opens a module: checks permission, hides all panels, shows the chosen one
@@ -133,6 +135,7 @@ void switchModule(int moduleIndex) {
     case MODULE_STAFF:     showStaffPanel(); break;
     case MODULE_USERS:     showUsersPanel(); break;
     case MODULE_LOGS:      showLogsPanel(); break;
+    case MODULE_REPORTS:   showReportsPanel(); break;
     }
 }
 

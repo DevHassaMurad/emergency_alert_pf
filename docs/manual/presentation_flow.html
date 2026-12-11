@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MonitorEveryPart - Presentation Flow</title>
+<link rel="stylesheet" href="doc.css">
+<style>.cue{border-left:4px solid #1a73e8;background:#f4f6f8;padding:10px 14px;margin:14px 0}.opening{font-size:13pt;line-height:1.55}.map{padding:12px;border:1px solid #e2e6ea;border-radius:6px;margin:12px 0}.note{font-size:9pt;color:#6b7680}table{break-inside:auto}tr{break-inside:avoid}</style>
+</head><body>
+<section>
+  <img src="../logo/MonitorEveryPart_wordmark.png" alt="MonitorEveryPart" style="width:220px;margin-bottom:18px">
+  <h1>Explain the project, step by step</h1>
+  <p class="muted">Presentation and viva guide | Updated 11 December 2026 | Suggested demo: 5-7 minutes</p>
+  <h2>1. Start with the problem</h2>
+  <p class="opening">"MonitorEveryPart is a Windows desktop application for a city control room. It combines noise monitoring, emergency requests and response resources. A user can identify repeated noise violations, create or track an incident, send a response unit, resolve the request and export a report of the stored data."</p>
+  <div class="cue"><b>Roman Urdu speaking cue:</b> "Pehle database connect hota hai, phir administrator account banta hai. Login ke baad hum noise readings aur emergency requests manage karte hain. Request resolve hone par unit available ho jati hai. End par report export karke activity log dikha sakte hain."</div>
+  <h2>2. Show the complete journey</h2>
+  <div class="map"><b>First installation</b><div class="flow"><span class="chip blue">Database</span><span class="arrow">&gt;</span><span class="chip blue">Administrator</span><span class="arrow">&gt;</span><span class="chip green">Ready</span><span class="arrow">&gt;</span><span class="chip">Login</span></div></div>
+  <div class="map"><b>Daily work</b><div class="flow"><span class="chip">Login</span><span class="arrow">&gt;</span><span class="chip">Dashboard</span><span class="arrow">&gt;</span><span class="chip amber">Noise / Request</span><span class="arrow">&gt;</span><span class="chip blue">Dispatch</span><span class="arrow">&gt;</span><span class="chip green">Resolve</span></div><p>Then: Reports &amp; Export &gt; Activity Log &gt; Logout.</p></div>
+  <h2>3. Explain the main records</h2>
+  <p><b>Area</b> stores day/night limits. A <b>Sensor</b> belongs to an area and has noise readings. A <b>Request</b> belongs to an area and can be assigned a response <b>Unit</b>. <b>Staff</b> can belong to units. <b>Users</b> sign in and perform actions. The <b>Activity Log</b> records those actions.</p>
+  <p class="note">Use this as an explanation of the implemented application. Manual readings and a timer simulation are implemented; physical sensor integration is not part of this build.</p>
+</section>
+
+<section class="chapter">
+  <h1>Walk through initial setup</h1>
+  <p>Start MySQL in XAMPP, extract the complete app folder and open MonitorEveryPart.exe. If you want to repeat a fresh installation for a demo, choose a separate empty demo database.</p>
+  <table><thead><tr><th style="width:24%">What to click</th><th>What to explain</th></tr></thead>
+    <tr><td><b>1. Database</b><br>Enter connection details; Test Connection; Continue.</td><td>"These are MySQL credentials, used by the application to connect to the server. They are different from the username and password used to sign in to this app. Missing tables are created through versioned migrations. Existing data is kept."</td></tr>
+    <tr><td><b>2. Administrator</b><br>Create your own account or choose Use demo admin.</td><td>"A fresh database needs its first administrator. I can choose my own username/password or explicitly use the project's demo account. If accounts already exist, setup keeps them and their passwords. It does not replace them."</td></tr>
+    <tr><td><b>3. Ready</b><br>Review the summary; Go to Login.</td><td>"The application is now connected and an active administrator is available. This summary contains connection/account information, not the password. I can proceed to sign in."</td></tr>
+  </table>
+  <h2>If the examiner asks about Back or Cancel</h2>
+  <p>Back returns to the earlier page and retains connection inputs. Cancel returns to Login when setup was opened from Login; on a fresh installation it exits. Completed database/account changes remain saved. On the next start the app checks the actual configuration and accounts again.</p>
+  <h2>If the application is already configured</h2>
+  <p>It opens Login directly when users exist. Use <b>Initial Setup</b> to reopen the three pages, or <b>Database Settings</b> to change just the connection. A configured database with no users goes directly to the Administrator page.</p>
+  <h2>Explain login and permissions</h2>
+  <p>"Login hashes the entered password with the stored salt and compares the hash. The password is hashed, not decrypted. After a successful check, the app keeps a signed JWT in memory. Protected actions verify the token and allowed role."</p>
+  <table><thead><tr><th>Role</th><th>Simple explanation</th></tr></thead>
+    <tr><td>Admin</td><td>Manages all modules, including user accounts.</td></tr>
+    <tr><td>Operator</td><td>Works on requests and noise readings; can view resources; no Users module or delete actions.</td></tr>
+    <tr><td>Viewer</td><td>Views lists, dashboard and reports; cannot change operational records.</td></tr>
+  </table>
+  <p>All three roles can run and export reports. Five failed login attempts lock Login for 30 seconds. An expired session returns the user to Login when a protected action is attempted.</p>
+</section>
+
+<section class="chapter">
+  <h1>Run the live demonstration</h1>
+  <p>Use a demo database with sample resources, an available response unit and an area that has no open Noise Violation request. Stop simulation before the repeatable manual-reading demonstration.</p>
+  <table><thead><tr><th style="width:9%">Order</th><th style="width:40%">Screen / action</th><th>One sentence to say</th></tr></thead>
+    <tr><td>1</td><td><b>Dashboard:</b> point out open requests, available units, staff on duty and the noise chart.</td><td>"The dashboard summarizes the current operational data and refreshes every 10 seconds while visible."</td></tr>
+    <tr><td>2</td><td><b>Areas, Sensors, Units:</b> show an area's limits, its sensor and an available response unit.</td><td>"These resource records connect monitoring to the area and the response team."</td></tr>
+    <tr><td>3</td><td><b>Noise Monitor:</b> select one sensor. Save 130 dB three times, re-entering the value after each save. Confirm the selected area's limits are lower than 130 dB.</td><td>"Each reading is compared with the current day or night limit. Three consecutive violations from this sensor create a request if its area has no open Noise Violation request."</td></tr>
+    <tr><td>4</td><td><b>Requests:</b> select the generated request and Dispatch Unit. Choose an available unit.</td><td>"Dispatch changes both the request and the unit in one transaction, keeping their statuses consistent."</td></tr>
+    <tr><td>5</td><td><b>Requests:</b> Mark On Scene, then Resolve. Show Units afterward.</td><td>"The arrival and resolution times are saved. When resolved, the unit becomes Available again."</td></tr>
+    <tr><td>6</td><td><b>Reports &amp; Export:</b> choose a request summary, include today's date and Run Report. Export CSV and HTML.</td><td>"The report queries the stored records for the chosen period. CSV is for Excel; HTML is a printable table. Browser printing can save HTML as PDF."</td></tr>
+    <tr><td>7</td><td><b>Activity Log:</b> point out create, dispatch, status change, report and export entries. Logout.</td><td>"The log gives a history of user actions. Logout clears the in-memory session."</td></tr>
+  </table>
+  <h2>Explain the request state flow</h2>
+  <div class="flow"><span class="chip blue">New</span><span class="arrow">&gt;</span><span class="chip amber">Dispatched</span><span class="arrow">&gt;</span><span class="chip red">On Scene</span><span class="arrow">&gt;</span><span class="chip green">Resolved</span></div>
+  <p>False Alarm is another closing action for an open request. The unit is released when the request closes. For a separate manual-request example, create a Fire Alarm and show that Fire units are recommended.</p>
+  <p class="note">The simulation generates random readings every 3 seconds for Online sensors. It is useful to demonstrate activity, but waiting for three random violations is not a predictable presentation step.</p>
+</section>
+
+<section class="chapter">
+  <h1>Answer the viva clearly</h1>
+  <table><thead><tr><th style="width:35%">Question</th><th>Answer</th></tr></thead>
+    <tr><td>Why three setup pages?</td><td>They separate connection setup, first-account creation and completion. Existing installations reuse their accounts.</td></tr>
+    <tr><td>Hashing or encryption?</td><td>Salted SHA-256 hashing. Login compares hashes; the stored password is not decrypted. This is the project's existing approach, not a claim of a production password-hardening design.</td></tr>
+    <tr><td>Why prepared statements?</td><td>The SQL structure and typed values are sent separately, so user text cannot change the query.</td></tr>
+    <tr><td>Why transactions?</td><td>Related writes succeed together or roll back together: for example request/unit dispatch, or first-admin creation and its audit entry.</td></tr>
+    <tr><td>Where is the JWT?</td><td>Only in appState.token in memory. Its signature detects tampering; it is not encrypted storage for passwords.</td></tr>
+    <tr><td>What counts as night?</td><td>22:00 to before 06:00 on the application computer. The area's night limit applies; otherwise its day limit applies.</td></tr>
+    <tr><td>Why no new automatic request?</td><td>The same sensor needs three consecutive violations, and the area must not already have an open Noise Violation request.</td></tr>
+    <tr><td>Do dates include the whole To day?</td><td>Yes. The query includes timestamps from From up to, but excluding, the day after To. Resource-list reports ignore dates.</td></tr>
+    <tr><td>Does preview reduce the export?</td><td>The preview shows up to 1,000 rows; export uses all returned rows. Noise/log queries themselves cap results at 50,000 rows, so use narrower periods for larger histories.</td></tr>
+    <tr><td>Why is Export disabled?</td><td>A report must be run first. Changing filters clears the previous snapshot so an old result is not exported under new filters.</td></tr>
+    <tr><td>Is there an API server or sensor hardware?</td><td>This desktop app connects directly to MySQL/MariaDB. Readings are manual or simulated; this build has no physical sensor integration or separate HTTP API server.</td></tr>
+  </table>
+  <h2>Connect the explanation to the source</h2>
+  <p><b>main.cpp</b> chooses startup; <b>ui_onboarding.cpp</b> navigates setup; <b>ui_settings.cpp / database_setup.cpp</b> connect and migrate; <b>ui_setup.cpp / initial_setup.cpp</b> handle the first admin; <b>auth.cpp</b> handles passwords and JWT; <b>noise_logic.cpp</b> handles noise rules; <b>module_requests_dispatch.cpp</b> handles dispatch; <b>module_reports.cpp / reports_data.cpp</b> run reports; <b>report_format.cpp / report_export.cpp</b> encode and save exports.</p>
+  <p class="note">Verification boundary: build, startup and database integration checks passed. Visual layout, Back/Cancel/keyboard behavior, native Save As and opening exported files still need manual checking. The guide is a demonstration plan, not a claim that those interactions were automatically tested.</p>
+</section>
+</body></html>

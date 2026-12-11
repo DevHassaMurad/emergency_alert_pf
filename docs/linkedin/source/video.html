@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MonitorEveryPart - LinkedIn video (1080 x 1350)</title>
+<style>
+  body { margin: 0; background: #111; display: flex; justify-content: center; }
+  canvas { width: 540px; height: 675px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<script>
+// =====================================================================
+// LinkedIn promo video for MonitorEveryPart, drawn frame by frame on a
+// canvas and encoded inside the browser (WebCodecs H.264 + AAC), then
+// packed into an MP4 file. No extra software needed.
+//
+// Open in Edge:   video.html?preview=1      plays the animation live
+// Render (Node):  node render.mjs video.html MonitorEveryPart_LinkedIn_Video.mp4
+// Stills sheet:   node render.mjs "video.html?stills=3,20,35" sheet.png
+// =====================================================================
+
+const W = 1080, H = 1350, FPS = 30;
+let DURATION = 88;   // recalculated by buildTimeline() from the voice-over clips
+const BPM = 120, BEAT = 60 / BPM, BAR = 4 * BEAT;   // music tempo: scenes start on the beat
+let NOW = 0;         // the time of the frame being drawn (for beat effects)
+const C = {
+  red: '#D93025', shuRed: '#E20E17', navy: '#0E1B2E', navy2: '#1B2C47', text: '#1F2933',
+  muted: '#6B7680', light: '#F4F6F8', border: '#E2E6EA', green: '#1E8E3E', amber: '#E37400',
+  blue: '#1A73E8', white: '#FFFFFF',
+};
+const FONT = '"Segoe UI Variable Display", "Segoe UI", sans-serif';
+const TEAM = [
+  { name: 'Hassan Durra Murad', id: 'F26CSC003', initials: 'HM' },
+  { name: 'Mahnoor Saeed',      id: 'F26CSC023', initials: 'MS' },
+  { name: 'Mania',              id: 'F26CSC035', initials: 'M'  },
+  { name: 'Asadullah Unar',     id: 'F26CSC013', initials: 'AU' },
+];
+const ASSET_FILES = {
+  dashboard: '../../manual/screens/dashboard.png',
+  requests: '../../manual/screens/requests.png',
+  dispatch: '../../manual/screens/dispatch.png',
+  noise: '../../manual/screens/noise_monitor.png',
+  log: '../../manual/screens/activity_log.png',
+  logo: '../../logo/MonitorEveryPart_logo.png',
+  onboarding: 'assets/onboarding.png',
+  shuEmblem: 'assets/shu_emblem.svg',
+  shuWordmark: 'assets/shu_wordmark_white.svg',
+};
+const IMG = {};
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ------------------------------------------------------------- helpers
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const prog = (lt, start, dur, ease = easeOut) => ease(clamp((lt - start) / dur));
+const lerp = (a, b, p) => a + (b - a) * p;
+const font = (size, weight = 600) => `${weight} ${size}px ${FONT}`;
+
+function wrapLines(str, maxWidth) {
+  const words = str.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; } else { line = test; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// Draws text; options: size, weight, color, align, alpha, maxWidth, lineHeight, spacing. Returns height used.
+function text(str, x, y, o = {}) {
+  ctx.save();
+  ctx.font = font(o.size || 40, o.weight || 600);
+  ctx.fillStyle = o.color || C.text;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.globalAlpha *= o.alpha === undefined ? 1 : o.alpha;
+  ctx.letterSpacing = (o.spacing || 0) + 'px';
+  const lines = o.maxWidth ? wrapLines(str, o.maxWidth) : [str];
+  const lh = o.lineHeight || (o.size || 40) * 1.2;
+  lines.forEach((line, i) => ctx.fillText(line, x, y + i * lh));
+  ctx.restore();
+  return lines.length * lh;
+}
+
+// Slide-up + fade-in reveal. Returns {a, dy}.
+function reveal(lt, start, dur = 0.6, dist = 36) {
+  const p = prog(lt, start, dur);
+  return { a: p, dy: (1 - p) * dist };
+}
+
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function shadowOn(blur = 40, alpha = 0.18, offY = 16) {
+  ctx.shadowColor = `rgba(15, 30, 50, ${alpha})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = offY;
+}
+function shadowOff() { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
+
+function lightBackground() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#EEF1F5');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+function darkBackground(lt) {
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, C.navy); g.addColorStop(1, C.navy2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // a soft red glow that drifts slowly
+  const gx = 820 + Math.sin(lt * 0.4) * 60, gy = 260 + Math.cos(lt * 0.3) * 40;
+  const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, 520);
+  const beatPulse = Math.exp(-((NOW % BEAT) / 0.12));   // flashes a little on every beat
+  glow.addColorStop(0, 'rgba(217, 48, 37, ' + (0.26 + 0.12 * beatPulse).toFixed(3) + ')');
+  glow.addColorStop(1, 'rgba(217, 48, 37, 0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+}
+
+// The kicker (small red label) and the headline at the top of a light scene.
+function heading(lt, kicker, title) {
+  const k = reveal(lt, 0.15, 0.5, 20);
+  text(kicker, 60, 150 + k.dy, { size: 28, weight: 700, color: C.red, alpha: k.a, spacing: 4 });
+  const t = reveal(lt, 0.3, 0.6, 30);
+  text(title, 60, 228 + t.dy, { size: 62, weight: 700, color: C.text, alpha: t.a, maxWidth: 960, lineHeight: 72 });
+}
+
+// A screenshot inside a rounded "window" with a camera (cx, cy = centre 0..1, zoom >= 1).
+// Returns a function that maps image pixel coordinates to canvas coordinates.
+function screenshot(img, x, y, w, cam, alpha = 1) {
+  const h = Math.round(w * img.height / img.width);
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  shadowOn(50, 0.22, 20);
+  roundRect(x, y, w, h, 18); ctx.fillStyle = '#fff'; ctx.fill();
+  shadowOff();
+  roundRect(x, y, w, h, 18); ctx.clip();
+  const sw = img.width / cam.zoom, sh = img.height / cam.zoom;
+  const sx = clamp(cam.cx * img.width - sw / 2, 0, img.width - sw);
+  const sy = clamp(cam.cy * img.height - sh / 2, 0, img.height - sh);
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= alpha; roundRect(x, y, w, h, 18);
+  ctx.strokeStyle = C.border; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  const scale = w / sw;
+  return (px, py) => [x + (px - sx) * scale, y + (py - sy) * scale];
+}
+
+// Smoothly moves a camera through keyframes [{t, cx, cy, zoom}].
+function camera(lt, keys) {
+  if (lt <= keys[0].t) return keys[0];
+  for (let i = 1; i < keys.length; i++) {
+    if (lt <= keys[i].t) {
+      const p = easeInOut((lt - keys[i - 1].t) / (keys[i].t - keys[i - 1].t));
+      return { cx: lerp(keys[i - 1].cx, keys[i].cx, p), cy: lerp(keys[i - 1].cy, keys[i].cy, p),
+               zoom: lerp(keys[i - 1].zoom, keys[i].zoom, p) };
+    }
+  }
+  return keys[keys.length - 1];
+}
+
+// A red highlight box that draws itself around a region (canvas coordinates).
+function highlight(x, y, w, h, p, label) {
+  if (p <= 0) return;
+  ctx.save();
+  ctx.strokeStyle = C.red; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(217,48,37,0.45)'; ctx.shadowBlur = 18;
+  const perimeter = 2 * (w + h);
+  ctx.setLineDash([perimeter * p, perimeter]);
+  roundRect(x, y, w, h, 12); ctx.stroke();
+  ctx.restore();
+  if (label && p > 0.6) {
+    const a = clamp((p - 0.6) / 0.4);
+    ctx.save(); ctx.globalAlpha *= a; ctx.font = font(26, 700);
+    const tw = ctx.measureText(label).width + 32;
+    roundRect(x + w - tw, y - 46, tw, 40, 20); ctx.fillStyle = C.red; ctx.fill();
+    ctx.restore();
+    text(label, x + w - tw / 2, y - 17, { size: 26, weight: 700, color: '#fff', align: 'center', alpha: a });
+  }
+}
+
+function pill(label, x, y, o = {}) {
+  ctx.save();
+  ctx.font = font(o.size || 30, o.weight || 600);
+  const w = ctx.measureText(label).width + (o.padX || 28) * 2, h = (o.size || 30) + 26;
+  ctx.globalAlpha *= o.alpha === undefined ? 1 : o.alpha;
+  const left = o.align === 'center' ? x - w / 2 : x;
+  roundRect(left, y, w, h, h / 2);
+  ctx.fillStyle = o.fill || '#fff'; ctx.fill();
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.fillStyle = o.color || C.text; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillText(label, left + w / 2, y + h / 2 + 1);
+  ctx.restore();
+  return w;
+}
+
+// The pulse line from the logo, drawn as a moving heartbeat across the screen.
+function pulseLine(lt, y, alpha) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = C.red; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(217,48,37,0.8)'; ctx.shadowBlur = 24;
+  const shape = [[0, 0], [0.30, 0], [0.37, -60], [0.45, 90], [0.53, -150], [0.60, 0], [1, 0]];
+  ctx.beginPath();
+  const period = 520, shift = (lt * 260) % period;
+  for (let start = -period; start < W + period; start += period) {
+    shape.forEach(([fx, dy], i) => {
+      const px = start + fx * period + shift, py = y + dy * 0.9;
+      (i === 0 && start === -period) ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    });
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function wordmark(cx, y, size, alpha = 1) {
+  ctx.save();
+  ctx.font = font(size, 700);
+  const w1 = ctx.measureText('Monitor').width, w2 = ctx.measureText('EveryPart').width;
+  const left = cx - (w1 + w2) / 2;
+  ctx.restore();
+  text('Monitor', left, y, { size, weight: 700, color: C.text, alpha });
+  text('EveryPart', left + w1, y, { size, weight: 700, color: C.red, alpha });
+}
+
+// ------------------------------------------------------------- scenes
+// Each scene gets lt = seconds since the scene started. Scenes overlap by
+// 0.5 s and the newer one fades in on top (a cross-fade).
+
+function sceneHook(lt) {
+  darkBackground(lt);
+  pulseLine(lt, 900, prog(lt, 0, 1.2));
+  const lines = [
+    ['Emergencies don’t wait.', C.white, 0.4],
+    ['Noise doesn’t sleep.', C.white, 1.5],
+    ['Neither should your', C.red, 2.6],
+    ['control room.', C.red, 2.6],
+  ];
+  lines.forEach(([str, color, start], i) => {
+    const r = reveal(lt, start, 0.7, 40);
+    text(str, 70, 420 + i * 96 + r.dy, { size: 80, weight: 700, color, alpha: r.a });
+  });
+}
+
+function sceneProblem(lt) {
+  darkBackground(lt + 6);
+  const t = reveal(lt, 0.2, 0.6);
+  text('Many control rooms still', 70, 300 + t.dy, { size: 58, weight: 700, color: C.white, alpha: t.a });
+  text('work like this:', 70, 370 + t.dy, { size: 58, weight: 700, color: C.white, alpha: t.a });
+  const cards = [['\u{1F4DE}', 'Phone calls on loudspeaker'], ['\u{1F4CB}', 'Paper logs and whiteboards'],
+                 ['\u{1F50A}', 'Noise complaints that pile up']];
+  cards.forEach(([icon, label], i) => {
+    const p = prog(lt, 1.0 + i * 0.55, 0.6, easeOut);
+    const x = 70 + (1 - p) * 120, y = 450 + i * 160;
+    ctx.save(); ctx.globalAlpha = p;
+    roundRect(x, y, 940, 128, 24); ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    text(icon, x + 40, y + 84, { size: 56, alpha: p });
+    text(label, x + 130, y + 80, { size: 44, weight: 600, color: C.white, alpha: p });
+  });
+  const e = reveal(lt, 3.4, 0.7);
+  text('…and precious minutes get lost.', 70, 1010 + e.dy, { size: 56, weight: 700, color: '#FF6B5E', alpha: e.a });
+}
+
+function sceneReveal(lt) {
+  lightBackground();
+  const cx = W / 2, cy = 470;
+  // expanding rings behind the logo
+  for (let i = 0; i < 3; i++) {
+    const p = ((lt - 0.4 - i * 0.6) % 1.8) / 1.8;
+    if (lt < 0.4 + i * 0.6 || p < 0) continue;
+    ctx.save(); ctx.globalAlpha = (1 - p) * 0.35; ctx.strokeStyle = C.red; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, 150 + p * 260, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  const s = prog(lt, 0.1, 0.8, easeBack);
+  const size = 280 * s;
+  if (size > 1) {
+    ctx.save(); shadowOn(40, 0.25, 18);
+    ctx.drawImage(IMG.logo, cx - size / 2, cy - size / 2, size, size); ctx.restore();
+  }
+  const w = reveal(lt, 0.9, 0.6);
+  wordmark(cx, 780 + w.dy, 100, w.a);
+  const t = reveal(lt, 1.5, 0.6);
+  text('Smart Emergency Response & Noise Monitoring', cx, 860 + t.dy,
+       { size: 38, weight: 500, color: C.muted, align: 'center', alpha: t.a });
+  const labels = ['Windows desktop app', 'C++17', 'MySQL'];
+  let total = 0; ctx.font = font(30, 600);
+  labels.forEach((l) => { total += ctx.measureText(l).width + 56 + 16; });
+  let x = cx - (total - 16) / 2;
+  labels.forEach((l, i) => {
+    const p = prog(lt, 2.2 + i * 0.2, 0.5);
+    x += pill(l, x, 950 + (1 - p) * 20, { alpha: p, fill: '#fff', stroke: C.border, color: C.text }) + 16;
+  });
+}
+
+function sceneDashboard(lt) {
+  lightBackground();
+  heading(lt, 'LIVE DASHBOARD', 'See the whole city at a glance');
+  const cam = camera(lt, [{ t: 1.2, cx: 0.5, cy: 0.5, zoom: 1 }, { t: 3.4, cx: 0.6, cy: 0.27, zoom: 1.75 },
+                          { t: 6.2, cx: 0.6, cy: 0.27, zoom: 1.75 }, { t: 8.0, cx: 0.6, cy: 0.5, zoom: 1.45 },
+                          { t: 10.5, cx: 0.55, cy: 0.5, zoom: 1.1 }]);
+  const r = reveal(lt, 0.5, 0.7, 50);
+  screenshot(IMG.dashboard, 60, 340 + r.dy, 960, cam, r.a);
+  const points = [[C.blue, 'Open and critical requests'], [C.green, 'Units available and staff on duty'],
+                  [C.red, 'Areas over their noise limit']];
+  points.forEach(([color, label], i) => {
+    const p = reveal(lt, 3.0 + i * 0.5, 0.5, 20);
+    ctx.save(); ctx.globalAlpha = p.a; ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(80, 945 + i * 74 + p.dy, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    text(label, 112, 958 + i * 74 + p.dy, { size: 40, weight: 600, color: C.text, alpha: p.a });
+  });
+  const n = reveal(lt, 5.0, 0.6, 20);
+  text('Refreshes itself every 10 seconds.', 60, 1205 + n.dy, { size: 34, weight: 500, color: C.muted, alpha: n.a });
+}
+
+function sceneRequests(lt) {
+  lightBackground();
+  heading(lt, 'EMERGENCY REQUESTS', 'Log a call. Dispatch in one click.');
+  const cam = camera(lt, [{ t: 0.8, cx: 0.5, cy: 0.5, zoom: 1 }, { t: 3.0, cx: 0.65, cy: 0.35, zoom: 1.3 }]);
+  const r = reveal(lt, 0.5, 0.7, 50);
+  screenshot(IMG.requests, 60, 340 + r.dy, 960, cam, r.a);
+  // the dispatch window pops up over the list
+  const p = prog(lt, 2.8, 0.7, easeBack);
+  if (lt > 2.8) {
+    const dw = 720, dh = Math.round(dw * IMG.dispatch.height / IMG.dispatch.width);
+    const dx = (W - dw) / 2, dy = 430 + (1 - p) * 120;
+    ctx.save(); ctx.globalAlpha = clamp(p);
+    shadowOn(60, 0.35, 24); roundRect(dx, dy, dw, dh, 14); ctx.fillStyle = '#fff'; ctx.fill(); shadowOff();
+    roundRect(dx, dy, dw, dh, 14); ctx.clip(); ctx.drawImage(IMG.dispatch, dx, dy, dw, dh); ctx.restore();
+    // the first (recommended) row of the dispatch list
+    const s = dw / IMG.dispatch.width;
+    highlight(dx + 22 * s, dy + 154 * s, 470 * s, 24 * s, prog(lt, 3.8, 0.8, easeInOut), 'Recommended');
+  }
+  const flow = [['New', C.blue], ['Dispatched', C.amber], ['On Scene', C.red], ['Resolved', C.green]];
+  let x = 60;
+  flow.forEach(([label, color], i) => {
+    const a = prog(lt, 5.6 + i * 0.45, 0.4);
+    const w = pill(label, x, 1015, { alpha: a, fill: '#fff', stroke: color, color, size: 30, weight: 700, padX: 22 });
+    x += w;
+    if (i < flow.length - 1) { text('→', x + 14, 1056, { size: 34, color: C.muted, alpha: a }); x += 56; }
+  });
+  const n = reveal(lt, 7.6, 0.6, 20);
+  text('The right unit type is suggested: Fire, Ambulance or Police.', 60, 1165 + n.dy,
+       { size: 36, weight: 500, color: C.muted, alpha: n.a, maxWidth: 960, lineHeight: 46 });
+}
+
+function sceneNoise(lt) {
+  lightBackground();
+  heading(lt, 'NOISE MONITORING', 'Sensors that never sleep');
+  const cam = camera(lt, [{ t: 1.0, cx: 0.5, cy: 0.5, zoom: 1 }, { t: 3.2, cx: 0.66, cy: 0.5, zoom: 1.55 },
+                          { t: 10, cx: 0.68, cy: 0.56, zoom: 1.7 }]);
+  const r = reveal(lt, 0.5, 0.7, 50);
+  screenshot(IMG.noise, 60, 340 + r.dy, 960, cam, r.a);
+  const cards = [['☀️', 'Day limit', '06:00 – 22:00'], ['\u{1F319}', 'Night limit', '22:00 – 06:00']];
+  cards.forEach(([icon, title, time], i) => {
+    const p = reveal(lt, 3.4 + i * 0.4, 0.5, 30);
+    const x = 60 + i * 492;
+    ctx.save(); ctx.globalAlpha = p.a; shadowOn(24, 0.12, 8);
+    roundRect(x, 910 + p.dy, 468, 120, 20); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+    text(icon, x + 28, 985 + p.dy, { size: 46, alpha: p.a });
+    text(title, x + 100, 960 + p.dy, { size: 30, weight: 600, color: C.muted, alpha: p.a });
+    text(time, x + 100, 1006 + p.dy, { size: 40, weight: 700, color: C.text, alpha: p.a });
+  });
+  const b = reveal(lt, 5.2, 0.6, 30);
+  ctx.save(); ctx.globalAlpha = b.a;
+  roundRect(60, 1070 + b.dy, 960, 150, 22); ctx.fillStyle = '#FDECEA'; ctx.fill();
+  ctx.strokeStyle = 'rgba(217,48,37,0.35)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  text('3 violations in a row', 100, 1134 + b.dy, { size: 44, weight: 700, color: C.red, alpha: b.a });
+  text('→ a Noise Violation request is created automatically', 100, 1186 + b.dy,
+       { size: 32, weight: 600, color: C.text, alpha: b.a });
+}
+
+function featureCard(x, y, w, h, icon, title, lines, p) {
+  ctx.save(); ctx.globalAlpha = p; shadowOn(30, 0.14, 10);
+  roundRect(x, y, w, h, 26); ctx.fillStyle = '#fff'; ctx.fill(); shadowOff();
+  ctx.fillStyle = C.red; roundRect(x, y, 10, h, 5); ctx.fill(); ctx.restore();
+  text(icon, x + 44, y + 88, { size: 56, alpha: p });
+  text(title, x + 130, y + 82, { size: 46, weight: 700, color: C.text, alpha: p });
+  lines.forEach((line, i) => {
+    text('•  ' + line, x + 130, y + 140 + i * 50, { size: 34, weight: 500, color: C.muted, alpha: p });
+  });
+}
+
+function sceneReports(lt) {
+  lightBackground();
+  heading(lt, 'REPORTS & SECURITY', 'Share the data. Protect the access.');
+  const p1 = prog(lt, 0.8, 0.7), p2 = prog(lt, 1.5, 0.7);
+  featureCard(60 - (1 - p1) * 80, 350, 960, 260, '\u{1F4CA}', 'Reports & export',
+              ['11 ready-made reports', 'CSV for Excel, printable HTML / PDF'], p1);
+  featureCard(60 + (1 - p2) * 80, 650, 960, 310, '\u{1F512}', 'Secure by design',
+              ['Admin, Operator and Viewer roles', 'JWT sessions, salted SHA-256 passwords', 'Every action in the activity log'], p2);
+  const r = reveal(lt, 2.6, 0.7, 40);
+  // the strip shows only the top 250 px of the frame, so aim the camera at the log rows
+  const cam = camera(lt, [{ t: 2.6, cx: 0.5, cy: 0.56, zoom: 1.6 }, { t: 9, cx: 0.55, cy: 0.62, zoom: 1.7 }]);
+  ctx.save(); roundRect(60, 1000 + r.dy, 960, 250, 18); ctx.clip();
+  screenshot(IMG.log, 60, 1000 + r.dy, 960, cam, r.a);
+  ctx.restore();
+}
+
+function sceneSetup(lt) {
+  lightBackground();
+  heading(lt, 'EASY TO SHARE', 'Send the .exe. Set up in a minute.');
+  const r = reveal(lt, 0.5, 0.7, 60);
+  const h = 600, w = Math.round(h * IMG.onboarding.width / IMG.onboarding.height);
+  ctx.save(); ctx.globalAlpha = r.a; shadowOn(50, 0.25, 20);
+  roundRect((W - w) / 2, 330 + r.dy, w, h, 16); ctx.fillStyle = '#fff'; ctx.fill(); shadowOff();
+  roundRect((W - w) / 2, 330 + r.dy, w, h, 16); ctx.clip();
+  ctx.drawImage(IMG.onboarding, (W - w) / 2, 330 + r.dy, w, h); ctx.restore();
+  const steps = ['1  Database', '2  Administrator', '3  Ready'];
+  let total = 0; ctx.font = font(30, 700);
+  steps.forEach((s) => { total += ctx.measureText(s).width + 44 + 50; });
+  let x = (W - (total - 50)) / 2;
+  steps.forEach((s, i) => {
+    const a = prog(lt, 1.6 + i * 0.4, 0.4);
+    x += pill(s, x, 980, { alpha: a, fill: i === 2 ? C.green : C.blue, color: '#fff', size: 30, weight: 700, padX: 22 });
+    if (i < 2) { text('→', x + 12, 1020, { size: 32, color: C.muted, alpha: a }); x += 50; }
+  });
+  const n = reveal(lt, 3.0, 0.6, 20);
+  text('Connects to XAMPP or MySQL and builds its own database.', W / 2, 1135 + n.dy,
+       { size: 36, weight: 500, color: C.muted, align: 'center', alpha: n.a, maxWidth: 900, lineHeight: 46 });
+}
+
+function sceneTech(lt) {
+  darkBackground(lt + 20);
+  const t = reveal(lt, 0.2, 0.6);
+  text('Built from scratch in', W / 2, 320 + t.dy, { size: 54, weight: 600, color: C.white, align: 'center', alpha: t.a });
+  const s = prog(lt, 0.6, 0.7, easeBack);
+  ctx.save(); ctx.translate(W / 2, 470); ctx.scale(Math.max(s, 0.01), Math.max(s, 0.01));
+  text('C++17', 0, 50, { size: 170, weight: 800, color: '#FF5A4D', align: 'center' }); ctx.restore();
+  const badges = ['Win32 API', 'MySQL / MariaDB', 'OpenSSL', 'JWT HS256', 'Prepared statements', 'Transactions'];
+  badges.forEach((b, i) => {
+    const p = prog(lt, 1.4 + i * 0.22, 0.45, easeBack);
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 90 + col * 460, y = 640 + row * 110;
+    ctx.save(); ctx.globalAlpha = clamp(p);
+    roundRect(x, y + (1 - clamp(p)) * 20, 440, 86, 43); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+    text(b, x + 220, y + 56 + (1 - clamp(p)) * 20, { size: 34, weight: 600, color: C.white, align: 'center', alpha: clamp(p) });
+  });
+  const f = reveal(lt, 3.2, 0.7, 20);
+  text('No frameworks. Every line written — and explained — by our team.', W / 2, 1080 + f.dy,
+       { size: 38, weight: 500, color: 'rgba(255,255,255,0.85)', align: 'center', alpha: f.a, maxWidth: 900, lineHeight: 50 });
+}
+
+function shuBand(y, h, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.fillStyle = '#0B1A30'; ctx.fillRect(0, y, W, h);
+  const e = 150;
+  ctx.drawImage(IMG.shuEmblem, 70, y + (h - e) / 2, e, e);
+  const ww = 700, wh = ww * IMG.shuWordmark.height / IMG.shuWordmark.width;
+  ctx.drawImage(IMG.shuWordmark, 250, y + h / 2 - wh / 2 - 18, ww, wh);
+  ctx.restore();
+  text('Semester Project', 252, y + h / 2 + 52, { size: 30, weight: 500, color: 'rgba(255,255,255,0.75)', alpha, spacing: 2 });
+}
+
+function sceneTeam(lt) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  shuBand(0, 290, prog(lt, 0, 0.6));
+  const k = reveal(lt, 0.5, 0.5, 20);
+  text('THE TEAM', 60, 390 + k.dy, { size: 28, weight: 700, color: C.red, alpha: k.a, spacing: 4 });
+  text('Built by', 60, 460 + k.dy, { size: 64, weight: 700, color: C.text, alpha: k.a });
+  TEAM.forEach((m, i) => {
+    const p = prog(lt, 1.1 + i * 0.5, 0.6);
+    const x = 60 + (1 - p) * 140, y = 510 + i * 160;
+    ctx.save(); ctx.globalAlpha = p; shadowOn(24, 0.12, 8);
+    roundRect(x, y, 960, 132, 22); ctx.fillStyle = '#fff'; ctx.fill(); shadowOff();
+    ctx.strokeStyle = C.border; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#FDECEA'; ctx.beginPath(); ctx.arc(x + 80, y + 66, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    text(m.initials, x + 80, y + 79, { size: 34, weight: 700, color: C.red, align: 'center', alpha: p });
+    text(m.name, x + 150, y + 62, { size: 44, weight: 700, color: C.text, alpha: p });
+    text(m.id, x + 150, y + 106, { size: 32, weight: 600, color: C.muted, alpha: p, spacing: 2 });
+  });
+  const f = reveal(lt, 3.6, 0.6, 20);
+  text('MonitorEveryPart  ·  Salim Habib University', W / 2, 1210 + f.dy,
+       { size: 32, weight: 600, color: C.muted, align: 'center', alpha: f.a });
+}
+
+function sceneOutro(lt, len = 6.5) {
+  lightBackground();
+  const s = prog(lt, 0.2, 0.8, easeBack);
+  const size = 220 * s;
+  if (size > 1) { ctx.save(); shadowOn(40, 0.25, 18); ctx.drawImage(IMG.logo, W / 2 - size / 2, 420 - size / 2, size, size); ctx.restore(); }
+  const w = reveal(lt, 0.7, 0.6);
+  wordmark(W / 2, 650 + w.dy, 92, w.a);
+  const q = reveal(lt, 1.4, 0.6);
+  text('What should we build next?', W / 2, 820 + q.dy, { size: 56, weight: 700, color: C.text, align: 'center', alpha: q.a });
+  text('Drop your ideas in the comments \u{1F447}', W / 2, 890 + q.dy, { size: 40, weight: 500, color: C.muted, align: 'center', alpha: q.a });
+  const h = reveal(lt, 2.2, 0.6);
+  text('#Cplusplus  #StudentProject  #SalimHabibUniversity', W / 2, 1060 + h.dy,
+       { size: 32, weight: 600, color: C.red, align: 'center', alpha: h.a });
+  // fade to white at the very end
+  const end = prog(lt, len - 0.9, 0.8, (x) => x);
+  if (end > 0) { ctx.fillStyle = `rgba(255,255,255,${end})`; ctx.fillRect(0, 0, W, H); }
+}
+
+// The scenes in order. "base" is the shortest a scene may be; a scene grows
+// when its voice-over line is longer. Scene i plays voice clip voice/NN (NN = i + 1).
+const SCENES = [
+  { base: 5,   draw: sceneHook },
+  { base: 6,   draw: sceneProblem },
+  { base: 5.5, draw: sceneReveal, onBar: true },     // the music drops here
+  { base: 8.5, draw: sceneDashboard },
+  { base: 10,  draw: sceneRequests },
+  { base: 8.5, draw: sceneNoise },
+  { base: 8,   draw: sceneReports },
+  { base: 5.5, draw: sceneSetup },
+  { base: 5.5, draw: sceneTech },
+  { base: 8,   draw: sceneTeam, onBar: true },        // breakdown
+  { base: 5.5, draw: sceneOutro, onBar: true },       // final drop
+];
+// What the voice says in each scene (plain text, used for the .srt captions file).
+const NARRATION = [
+  'Emergencies don\u2019t wait! Noise doesn\u2019t sleep! And neither should your control room.',
+  'Phone calls. Paper logs. Endless noise complaints. Sound familiar? Every lost minute matters!',
+  'Say hello to MonitorEveryPart! Emergency response and noise monitoring, in one smart app.',
+  'One look at the live dashboard, and you know it all: open requests, free units, and noisy areas. Updated every ten seconds!',
+  'A call comes in? Log it in seconds! The app picks the right team, fire, ambulance or police, and sends it with one click.',
+  'Our sensors listen day and night. Three violations in a row? Boom! A request is created automatically.',
+  'Need reports? Eleven of them, ready for Excel or PDF. And with roles, secure logins, and a full activity log, every action is protected.',
+  'Want to try it? Just share the app! The setup wizard does the rest in about a minute.',
+  'And yes, we built it from scratch in C++17! No frameworks. Just clean code we can explain, line by line.',
+  'We\u2019re Hassan, Mahnoor, Mania, and Asadullah, from Salim Habib University. And this is MonitorEveryPart!',
+  'So, what should we build next? Drop your ideas in the comments!',
+];
+const VOICE_DELAY = 0.4;   // the voice starts this long after its scene begins
+const VOICE_TAIL = 0.6;    // pause after the voice before the next scene
+const CROSSFADE = 0.5;     // scenes overlap by this much
+const VOICE = [];          // decoded clips: { buffer, length } per scene (null if missing)
+
+// Gives every scene its start (from) and end (to), using the voice clip lengths.
+function buildTimeline() {
+  let start = 0;
+  SCENES.forEach((s, i) => {
+    const voice = VOICE[i] ? VOICE_DELAY + VOICE[i].length + VOICE_TAIL : 0;
+    // start on the next beat (or bar), so cuts land on the music
+    const grid = s.onBar ? BAR : BEAT;
+    s.from = Math.ceil(start / grid - 0.001) * grid;
+    if (i > 0) SCENES[i - 1].to = Math.max(SCENES[i - 1].to, s.from + CROSSFADE);  // no gap
+    s.to = s.from + Math.max(s.base, voice);
+    start = s.to - CROSSFADE;
+  });
+  DURATION = Math.ceil(SCENES[SCENES.length - 1].to * FPS) / FPS;
+}
+buildTimeline();
+
+function drawFrame(t) {
+  NOW = t;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < SCENES.length; i++) {
+    const s = SCENES[i];
+    if (t < s.from || t >= s.to) continue;
+    ctx.save();
+    // the new scene fades in while zooming from 106% to 100%: a lively transition
+    const p = i === 0 ? 1 : clamp((t - s.from) / CROSSFADE);
+    ctx.globalAlpha = p;
+    if (p < 1) {
+      const zoom = 1 + 0.06 * (1 - easeOut(p));
+      ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
+    }
+    s.draw(t - s.from, s.to - s.from);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------- voice-over
+// Loads voice/01 ... voice/11. A recording of your own (.m4a or .mp3) wins over
+// the generated .wav file with the same number. Missing clips are simply skipped.
+function loadFile(url) {
+  return new Promise((ok) => {
+    const xhr = new XMLHttpRequest();          // fetch() cannot read file:// pages
+    xhr.open('GET', url); xhr.responseType = 'arraybuffer';
+    xhr.onload = () => ok(xhr.status === 0 || xhr.status === 200 ? xhr.response : null);
+    xhr.onerror = () => ok(null);
+    xhr.send();
+  });
+}
+
+async function loadVoiceOver() {
+  const decoder = new OfflineAudioContext(1, 1, 48000);
+  for (let i = 0; i < SCENES.length; i++) {
+    VOICE[i] = null;
+    for (const ext of ['m4a', 'mp3', 'wav']) {
+      const data = await loadFile(`voice/${String(i + 1).padStart(2, '0')}.${ext}`);
+      if (!data || data.byteLength < 100) continue;
+      try {
+        const buffer = await decoder.decodeAudioData(data);
+        // length = up to the last sound louder than the silence at the end
+        const d = buffer.getChannelData(0);
+        let last = d.length - 1, peak = 0;
+        while (last > 0 && Math.abs(d[last]) < 0.01) last--;
+        for (let k = 0; k < d.length; k++) peak = Math.max(peak, Math.abs(d[k]));
+        VOICE[i] = { buffer, length: last / buffer.sampleRate, peak, file: `${String(i + 1).padStart(2, '0')}.${ext}` };
+        break;
+      } catch (e) { /* not a readable audio file: try the next one */ }
+    }
+  }
+}
+
+// Places every voice clip at its scene and lowers the music (duck) around it.
+function addVoiceOver(ac, duck, output) {
+  const voiceBus = ac.createGain(); voiceBus.gain.value = 1;
+  const lowCut = ac.createBiquadFilter(); lowCut.type = 'highpass'; lowCut.frequency.value = 80;
+  lowCut.connect(voiceBus).connect(output);
+  duck.gain.setValueAtTime(1, 0);
+  SCENES.forEach((s, i) => {
+    const v = VOICE[i];
+    if (!v) return;
+    const start = s.from + VOICE_DELAY;
+    const src = ac.createBufferSource(); src.buffer = v.buffer;
+    const level = ac.createGain(); level.gain.value = 0.8 / Math.max(v.peak, 0.05);  // even loudness
+    src.connect(level).connect(lowCut); src.start(start);
+    duck.gain.setValueAtTime(1, Math.max(0, start - 0.35));
+    duck.gain.linearRampToValueAtTime(0.25, start);
+    duck.gain.setValueAtTime(0.25, start + v.length);
+    duck.gain.linearRampToValueAtTime(1, start + v.length + 0.5);
+  });
+}
+
+// Builds an .srt captions file (LinkedIn lets you upload one) from the voice timing.
+// Long lines are split at commas / full stops into pieces of at most ~80 characters.
+function makeSrt() {
+  const stamp = (t) => {
+    const ms = Math.round(t * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60;
+    const s = Math.floor(ms / 1000) % 60, r = ms % 1000;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(r).padStart(3, '0')}`;
+  };
+  let out = '', n = 1;
+  SCENES.forEach((s, i) => {
+    if (!VOICE[i]) return;
+    const pieces = [];
+    let current = '';
+    for (const part of NARRATION[i].split(/(?<=[,.:!?])\s+/)) {
+      if (current && (current + ' ' + part).length > 80) { pieces.push(current); current = part; }
+      else current = current ? current + ' ' + part : part;
+    }
+    if (current) pieces.push(current);
+    const totalChars = pieces.reduce((a, p) => a + p.length, 0);
+    let t = s.from + VOICE_DELAY;
+    pieces.forEach((p) => {
+      const d = VOICE[i].length * p.length / totalChars;
+      out += `${n++}\n${stamp(t)} --> ${stamp(t + d)}\n${p}\n\n`;
+      t += d;
+    });
+  });
+  return out;
+}
+
+// ------------------------------------------------------------- music
+// An upbeat, energetic background track made from scratch (no copyright issues),
+// 120 BPM in A major: A - E - F#m - D, one chord per bar.
+//   intro (hook, problem) : kick + filtered chords that open up, hi-hats, a riser
+//   drop  (logo reveal)   : impact, claps, pumping chords and bass, a plucky melody
+//   break (team)          : no kick, softer, then a riser
+//   final (outro)         : everything again, then fade out
+// Put your own royalty-free song next to video.html as music.mp3 / music.m4a / music.wav
+// to use it instead (it is looped if it is shorter than the video).
+let MUSIC_FILE = null;
+
+async function loadMusicFile() {
+  const decoder = new OfflineAudioContext(2, 1, 48000);
+  for (const name of ['music.m4a', 'music.mp3', 'music.wav']) {
+    const data = await loadFile(name);
+    if (!data || data.byteLength < 1000) continue;
+    try { MUSIC_FILE = await decoder.decodeAudioData(data); MUSIC_FILE.name = name; return; } catch (e) { /* try next */ }
+  }
+}
+
+async function makeMusic() {
+  const SR = 48000;
+  const ac = new OfflineAudioContext(2, Math.ceil(SR * DURATION), SR);
+  // output chain: music -> glue compressor -> duck (quieter under the voice) -> limiter
+  const limiter = ac.createDynamicsCompressor();
+  limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
+  limiter.attack.value = 0.002; limiter.release.value = 0.1;
+  limiter.connect(ac.destination);
+  const duck = ac.createGain(); duck.connect(limiter);
+  const glue = ac.createDynamicsCompressor();
+  glue.threshold.value = -14; glue.ratio.value = 2.5; glue.attack.value = 0.005; glue.release.value = 0.15;
+  glue.connect(duck);
+  const music = ac.createGain(); music.connect(glue);
+  music.gain.setValueAtTime(0, 0); music.gain.linearRampToValueAtTime(0.8, 0.25);
+  music.gain.setValueAtTime(0.8, DURATION - 3); music.gain.linearRampToValueAtTime(0, DURATION - 0.05);
+  addVoiceOver(ac, duck, limiter);
+
+  if (MUSIC_FILE) {                                   // the user's own song
+    const src = ac.createBufferSource(); src.buffer = MUSIC_FILE; src.loop = true;
+    const level = ac.createGain(); level.gain.value = 0.7;
+    src.connect(level).connect(music); src.start(0);
+    return ac.startRendering();
+  }
+
+  const S = (i) => SCENES[i].from;
+  const dropAt = S(2), breakFrom = S(9), finalFrom = S(10), end = DURATION;
+  const noise = ac.createBuffer(1, SR * 2, SR);
+  const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  // chords and bass "pump": they duck on every kick, the classic energetic dance feel
+  const pump = ac.createGain(); pump.connect(music); pump.gain.setValueAtTime(1, 0);
+  const echo = ac.createDelay(1); echo.delayTime.value = BEAT * 0.75;      // dotted eighth
+  const echoBack = ac.createGain(); echoBack.gain.value = 0.3;
+  const echoTone = ac.createBiquadFilter(); echoTone.type = 'lowpass'; echoTone.frequency.value = 3000;
+  echo.connect(echoTone).connect(echoBack).connect(echo); echoTone.connect(music);
+
+  function noiseHit(start, dur, type, f, q, level, out = music) {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const flt = ac.createBiquadFilter(); flt.type = type; flt.frequency.value = f; flt.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(level, start); g.gain.exponentialRampToValueAtTime(0.0005, start + dur);
+    s.connect(flt).connect(g).connect(out); s.start(start, Math.random() * 1.5, dur + 0.05);
+  }
+  function kick(t, level) {
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
+    const g = ac.createGain(); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+    o.connect(g).connect(music); o.start(t); o.stop(t + 0.4);
+    noiseHit(t, 0.012, 'highpass', 3500, 0.7, 0.12);                        // the "click"
+    pump.gain.setValueAtTime(0.35, t); pump.gain.linearRampToValueAtTime(1, t + BEAT * 0.45);
+  }
+  function clap(t, level) {
+    [0, 0.011, 0.023].forEach((d, i) => noiseHit(t + d, i === 2 ? 0.16 : 0.012, 'bandpass', 1400, 0.9, level));
+    noiseHit(t + 0.02, 0.35, 'bandpass', 2200, 0.6, level * 0.25, echo);   // a little room
+  }
+  function chord(notes, t, dur, cutoff, level) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.Q.value = 0.8;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.02);
+    g.gain.setValueAtTime(level, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur);
+    lp.connect(g).connect(pump);
+    notes.forEach((m) => [-11, 0, 11].forEach((det) => {
+      const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq(m); o.detune.value = det;
+      o.connect(lp); o.start(t); o.stop(t + dur + 0.02);
+    }));
+  }
+  function bass(m, t, dur, level) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(300, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.01);
+    g.gain.setValueAtTime(level, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    lp.connect(g).connect(pump);
+    [-6, 6].forEach((det) => {
+      const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq(m); o.detune.value = det;
+      o.connect(lp); o.start(t); o.stop(t + dur + 0.02);
+    });
+  }
+  function pluck(m, t, level) {
+    const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = freq(m);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(4200, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.18);
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    const pan = ac.createStereoPanner(); pan.pan.value = (Math.round(t / BEAT) % 2) ? 0.25 : -0.25;
+    o.connect(lp).connect(g).connect(pan); pan.connect(music); pan.connect(echo);
+    o.start(t); o.stop(t + 0.25);
+  }
+  function riser(from, to, level) {          // rising noise sweep into a drop
+    const s = ac.createBufferSource(); s.buffer = noise; s.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(400, from); bp.frequency.exponentialRampToValueAtTime(7000, to);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, from); g.gain.exponentialRampToValueAtTime(level, to - 0.02);
+    g.gain.linearRampToValueAtTime(0, to);
+    s.connect(bp).connect(g).connect(music); s.start(from); s.stop(to + 0.05);
+  }
+  function impact(t) {                       // deep boom + crash cymbal on a drop
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.6);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    o.connect(g).connect(music); o.start(t); o.stop(t + 1.25);
+    noiseHit(t, 1.4, 'highpass', 5000, 0.5, 0.16);
+  }
+  function whoosh(t) {                       // short swoosh at a scene change
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.5;
+    bp.frequency.setValueAtTime(700, t - 0.35); bp.frequency.exponentialRampToValueAtTime(5000, t + 0.05);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t - 0.35);
+    g.gain.exponentialRampToValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    s.connect(bp).connect(g).connect(music); s.start(Math.max(0, t - 0.35), Math.random(), 0.6);
+  }
+
+  // A, E, F#m, D: chord notes (A3..F#4) and bass roots (A2, E2, F#2, D2)
+  const PROGRESSION = [{ notes: [57, 61, 64], root: 45 }, { notes: [56, 59, 64], root: 40 },
+                       { notes: [57, 61, 66], root: 42 }, { notes: [57, 62, 66], root: 38 }];
+  const RHYTHM = [0, 3, 6, 8, 10, 12, 14];   // 16th-note steps of the melody: x..x..x.x.x.x.x.
+  const ORDER = [2, 3, 1, 2, 3, 2, 1];       // which chord note (3 = the root one octave up)
+
+  for (let bar = 0, t0 = 0; t0 < end - 0.1; bar++, t0 += BAR) {
+    const { notes, root } = PROGRESSION[bar % 4];
+    const intro = t0 < dropAt, breakdown = t0 >= breakFrom && t0 < finalFrom;
+    const full = !intro && !breakdown;
+    // chords: filtered in the intro (opening up towards the drop), bright afterwards
+    const cutoff = intro ? 500 * Math.pow(2600 / 500, t0 / Math.max(dropAt, 1)) : breakdown ? 1500 : 3200;
+    chord(notes, t0, BAR, cutoff, breakdown ? 0.05 : 0.055);
+    for (let b = 0; b < 4; b++) {
+      const t = t0 + b * BEAT;
+      if (t >= end - 0.05) break;
+      if (!breakdown) kick(t, intro ? 0.7 : 0.85);
+      if (full && (b === 1 || b === 3)) clap(t, 0.32);
+      // bass on the off-beats ("and" of every beat) for bounce
+      if (!breakdown && t >= S(1)) bass(root, t + BEAT / 2, BEAT / 2, intro ? 0.16 : 0.22);
+      // hi-hats: 8ths in the intro, 16ths + open hats on off-beats after the drop
+      if (t >= S(1) || !intro) {
+        noiseHit(t + BEAT / 2, 0.035, 'highpass', 9000, 0.7, intro ? 0.06 : 0.09);
+        if (full) {
+          noiseHit(t + BEAT / 4, 0.025, 'highpass', 10000, 0.7, 0.05);
+          noiseHit(t + BEAT * 3 / 4, 0.025, 'highpass', 10000, 0.7, 0.05);
+          noiseHit(t + BEAT / 2, 0.16, 'highpass', 7000, 0.6, 0.045);
+        }
+      }
+    }
+    // the plucky melody after the drop (softer in the breakdown)
+    if (!intro) {
+      const tones = [notes[0] + 12, notes[1] + 12, notes[2] + 12, root + 36];
+      RHYTHM.forEach((step, k) => {
+        const t = t0 + step * BEAT / 4;
+        if (t < end - 0.3) pluck(tones[ORDER[k]], t, breakdown ? 0.045 : 0.06);
+      });
+    }
+  }
+  riser(Math.max(0, dropAt - 2 * BAR), dropAt, 0.14);
+  impact(dropAt);
+  riser(Math.max(breakFrom, finalFrom - 2 * BAR), finalFrom, 0.12);
+  impact(finalFrom);
+  SCENES.forEach((s, i) => { if (i > 0 && i !== 2 && i !== 10) whoosh(s.from); });
+  return ac.startRendering();
+}
+
+// ------------------------------------------------------------- encoding
+function copyBytes(source) {
+  if (source instanceof ArrayBuffer) return new Uint8Array(source.slice(0));
+  return new Uint8Array(source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength));
+}
+
+async function encodeVideo(report) {
+  const chunks = []; let description = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description) description = copyBytes(meta.decoderConfig.description);
+      const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+      chunks.push({ data, ts: chunk.timestamp, key: chunk.type === 'key' });
+    },
+    error: (e) => { throw e; },
+  });
+  encoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 6_000_000, bitrateMode: 'variable',
+                      framerate: FPS, avc: { format: 'avc' }, latencyMode: 'quality' });
+  const total = Math.round(DURATION * FPS);
+  for (let f = 0; f < total; f++) {
+    drawFrame(f / FPS);
+    const frame = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    encoder.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
+    frame.close();
+    while (encoder.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 2));
+    if (f % 300 === 0) report('video ' + f + '/' + total);
+  }
+  await encoder.flush(); encoder.close();
+  for (let i = 1; i < chunks.length; i++) {
+    if (chunks[i].ts <= chunks[i - 1].ts) throw new Error('frames were reordered (B-frames); not supported by this muxer');
+  }
+  return { chunks, description };
+}
+
+async function encodeAudio(buffer) {
+  const chunks = []; let description = null;
+  const encoder = new AudioEncoder({
+    output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description) description = copyBytes(meta.decoderConfig.description);
+      const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+      chunks.push({ data });
+    },
+    error: (e) => { throw e; },
+  });
+  encoder.configure({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 });
+  const L = buffer.getChannelData(0), R = buffer.getChannelData(1), block = 4800;
+  for (let i = 0; i < buffer.length; i += block) {
+    const n = Math.min(block, buffer.length - i);
+    const data = new Float32Array(n * 2); data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+    encoder.encode(new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2,
+                                   timestamp: Math.round(i * 1e6 / 48000), data }));
+  }
+  await encoder.flush(); encoder.close();
+  // Raw AAC frames are expected; strip ADTS headers if the encoder added them.
+  for (const c of chunks) {
+    if (c.data.length > 7 && c.data[0] === 0xFF && (c.data[1] & 0xF0) === 0xF0) c.data = c.data.subarray((c.data[1] & 1) ? 7 : 9);
+  }
+  if (!description) description = new Uint8Array([0x11, 0x90]);  // AAC-LC, 48 kHz, stereo
+  return { chunks, description };
+}
+
+// ------------------------------------------------------------- MP4 muxer
+// A small writer for a normal (non-fragmented) MP4 with one H.264 video
+// track and one AAC audio track: ftyp, moov (track tables), then mdat (the data).
+const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const u16 = (n) => [(n >>> 8) & 255, n & 255];
+const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
+function concat(parts) {
+  let size = 0;
+  const flat = parts.flat(Infinity).map((p) => (p instanceof Uint8Array ? p : Uint8Array.from(Array.isArray(p) ? p : [p])));
+  flat.forEach((p) => { size += p.length; });
+  const out = new Uint8Array(size); let pos = 0;
+  flat.forEach((p) => { out.set(p, pos); pos += p.length; });
+  return out;
+}
+function box(type, ...parts) { const body = concat(parts); return concat([u32(8 + body.length), ascii(type), body]); }
+function fullBox(type, version, flags, ...parts) { return box(type, [version, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255], ...parts); }
+const MATRIX = [0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000].map(u32);
+function descriptor(tag, body) { const b = concat(body); return concat([[tag, 0x80, 0x80, 0x80, b.length], b]); }
+
+function sampleTables(sizes, offsets, delta, keyIndices) {
+  const parts = [
+    fullBox('stts', 0, 0, u32(1), u32(sizes.length), u32(delta)),
+    fullBox('stsc', 0, 0, u32(1), u32(1), u32(1), u32(1)),
+    fullBox('stsz', 0, 0, u32(0), u32(sizes.length), sizes.map(u32)),
+    fullBox('stco', 0, 0, u32(offsets.length), offsets.map(u32)),
+  ];
+  if (keyIndices) parts.splice(1, 0, fullBox('stss', 0, 0, u32(keyIndices.length), keyIndices.map(u32)));
+  return parts;
+}
+
+function buildMoov(video, audio, videoOffsets, audioOffsets) {
+  const movieMs = Math.round(DURATION * 1000);
+  const dinf = box('dinf', fullBox('dref', 0, 0, u32(1), fullBox('url ', 0, 1)));
+  const avc1 = box('avc1', [0, 0, 0, 0, 0, 0], u16(1), u16(0), u16(0), u32(0), u32(0), u32(0), u16(W), u16(H),
+                   u32(0x00480000), u32(0x00480000), u32(0), u16(1), new Uint8Array(32), u16(0x0018), u16(0xFFFF),
+                   box('avcC', video.description));
+  const keys = []; video.chunks.forEach((c, i) => { if (c.key) keys.push(i + 1); });
+  const videoTrak = box('trak',
+    fullBox('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(movieMs), u32(0), u32(0), u16(0), u16(0), u16(0), u16(0),
+            MATRIX, u32(W * 65536), u32(H * 65536)),
+    box('mdia',
+      fullBox('mdhd', 0, 0, u32(0), u32(0), u32(30000), u32(video.chunks.length * 1000), u16(0x55C4), u16(0)),
+      fullBox('hdlr', 0, 0, u32(0), ascii('vide'), u32(0), u32(0), u32(0), ascii('VideoHandler'), [0]),
+      box('minf', fullBox('vmhd', 0, 1, u16(0), u16(0), u16(0), u16(0)), dinf,
+        box('stbl', fullBox('stsd', 0, 0, u32(1), avc1),
+            sampleTables(video.chunks.map((c) => c.data.length), videoOffsets, 1000, keys)))));
+  const esds = fullBox('esds', 0, 0, descriptor(0x03, [u16(2), [0],
+    descriptor(0x04, [[0x40, 0x15, 0, 0, 0], u32(160000), u32(160000), descriptor(0x05, [audio.description])]),
+    descriptor(0x06, [[0x02]])]));
+  const mp4a = box('mp4a', [0, 0, 0, 0, 0, 0], u16(1), u32(0), u32(0), u16(2), u16(16), u16(0), u16(0),
+                   u32((48000 * 65536) >>> 0), esds);
+  const audioTrak = box('trak',
+    fullBox('tkhd', 0, 3, u32(0), u32(0), u32(2), u32(0), u32(movieMs), u32(0), u32(0), u16(0), u16(1), u16(0x0100), u16(0),
+            MATRIX, u32(0), u32(0)),
+    box('mdia',
+      fullBox('mdhd', 0, 0, u32(0), u32(0), u32(48000), u32(audio.chunks.length * 1024), u16(0x55C4), u16(0)),
+      fullBox('hdlr', 0, 0, u32(0), ascii('soun'), u32(0), u32(0), u32(0), ascii('SoundHandler'), [0]),
+      box('minf', fullBox('smhd', 0, 0, u16(0), u16(0)), dinf,
+        box('stbl', fullBox('stsd', 0, 0, u32(1), mp4a),
+            sampleTables(audio.chunks.map((c) => c.data.length), audioOffsets, 1024, null)))));
+  const mvhd = fullBox('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(movieMs), u32(0x00010000), u16(0x0100), u16(0),
+                       u32(0), u32(0), MATRIX, [0, 0, 0, 0, 0, 0].map(u32), u32(3));
+  return box('moov', mvhd, videoTrak, audioTrak);
+}
+
+function muxMp4(video, audio) {
+  const ftyp = box('ftyp', ascii('isom'), u32(512), ascii('isom'), ascii('iso2'), ascii('avc1'), ascii('mp41'));
+  const zeroV = video.chunks.map(() => 0), zeroA = audio.chunks.map(() => 0);
+  const moovSize = buildMoov(video, audio, zeroV, zeroA).length;
+  // mdat holds the samples interleaved roughly in time: one second of video, then its audio.
+  let pos = ftyp.length + moovSize + 8;
+  const order = [], vOff = [], aOff = [];
+  let a = 0;
+  video.chunks.forEach((c, i) => {
+    order.push(c.data); vOff.push(pos); pos += c.data.length;
+    if ((i + 1) % FPS === 0 || i === video.chunks.length - 1) {
+      const until = i === video.chunks.length - 1 ? audio.chunks.length : Math.floor(((i + 1) / FPS) * 48000 / 1024);
+      for (; a < until; a++) { order.push(audio.chunks[a].data); aOff.push(pos); pos += audio.chunks[a].data.length; }
+    }
+  });
+  const moov = buildMoov(video, audio, vOff, aOff);
+  const mdatSize = pos - ftyp.length - moov.length;
+  const out = new Uint8Array(pos);
+  out.set(ftyp, 0); out.set(moov, ftyp.length);
+  out.set(concat([u32(mdatSize), ascii('mdat')]), ftyp.length + moov.length);
+  let p = ftyp.length + moov.length + 8;
+  order.forEach((d) => { out.set(d, p); p += d.length; });
+  return out;
+}
+
+// ------------------------------------------------------------- entry points
+async function loadImages() {
+  await Promise.all(Object.entries(ASSET_FILES).map(([key, src]) => new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => { IMG[key] = img; ok(); };
+    img.onerror = () => fail(new Error('cannot load ' + src));
+    img.src = src;
+  })));
+  await document.fonts.ready;
+}
+
+function exposeResult(bytes) {
+  window.__resultBytes = bytes;
+  window.__resultChunk = (pos, len) => {
+    const part = bytes.subarray(pos, pos + len);
+    let bin = '';
+    for (let i = 0; i < part.length; i += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+}
+
+async function makeStills(times) {
+  const cols = 3, w = 360, h = 450;
+  const sheet = document.createElement('canvas');
+  sheet.width = cols * w; sheet.height = Math.ceil(times.length / cols) * (h + 28);
+  const sc = sheet.getContext('2d');
+  sc.fillStyle = '#222'; sc.fillRect(0, 0, sheet.width, sheet.height);
+  times.forEach((t, i) => {
+    drawFrame(t);
+    const x = (i % cols) * w, y = Math.floor(i / cols) * (h + 28);
+    sc.drawImage(canvas, x, y + 28, w, h);
+    sc.fillStyle = '#fff'; sc.font = '16px Segoe UI'; sc.fillText(t.toFixed(1) + ' s', x + 8, y + 20);
+  });
+  const blob = await new Promise((r) => sheet.toBlob(r, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+window.recordVideo = async function () {
+  const q = new URLSearchParams(location.search);
+  const log = []; const report = (m) => log.push(m);
+  await loadImages();
+  await loadVoiceOver();
+  await loadMusicFile();
+  buildTimeline();
+  report('music: ' + (MUSIC_FILE ? MUSIC_FILE.name : 'generated'));
+  report('duration ' + DURATION.toFixed(2) + ' s; voice: ' +
+         VOICE.map((v, i) => (v ? v.file + ' ' + v.length.toFixed(1) + 's' : (i + 1) + ' none')).join(', '));
+  if (q.get('srt')) {
+    const bytes = new TextEncoder().encode(makeSrt());
+    exposeResult(bytes);
+    return { srt: true, size: bytes.length, log };
+  }
+  if (q.get('stills')) {
+    const bytes = await makeStills(q.get('stills').split(',').map(Number));
+    exposeResult(bytes);
+    return { stills: true, size: bytes.length, log };
+  }
+  const music = await makeMusic();
+  let peak = 0; const d = music.getChannelData(0); for (let i = 0; i < d.length; i += 7) peak = Math.max(peak, Math.abs(d[i]));
+  const audio = await encodeAudio(music);
+  const video = await encodeVideo(report);
+  const mp4 = muxMp4(video, audio);
+  exposeResult(mp4);
+  return { size: mp4.length, frames: video.chunks.length, audioFrames: audio.chunks.length,
+           musicPeak: Number(peak.toFixed(3)), avcC: video.description ? video.description.length : 0, log };
+};
+
+if (new URLSearchParams(location.search).get('preview')) {
+  loadImages().then(loadVoiceOver).then(() => {
+    buildTimeline();
+    const start = performance.now();
+    const tick = () => { const t = ((performance.now() - start) / 1000) % DURATION; drawFrame(t); requestAnimationFrame(tick); };
+    tick();
+  });
+}
+</script>
+</body>
+</html>

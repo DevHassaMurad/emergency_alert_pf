@@ -18,7 +18,10 @@ set(APP_SOURCES
     src/database.cpp
     src/database_setup.cpp
     src/auth.cpp
+    src/admin_seed.cpp
     src/ui_setup.cpp
+    src/ui_onboarding.cpp
+    src/initial_setup.cpp
     src/ui_settings.cpp
     src/ui_login.cpp
     src/ui_main.cpp
@@ -36,6 +39,9 @@ set(APP_SOURCES
     src/module_users.cpp
     src/module_logs.cpp
     src/reports_data.cpp
+    src/module_reports.cpp
+    src/report_format.cpp
+    src/report_export.cpp
     resources/app.rc
 )
 
@@ -82,4 +88,27 @@ target_link_libraries(MonitorEveryPart PRIVATE
     OpenSSL::SSL
     OpenSSL::Crypto
     comctl32
+    comdlg32
 )
+
+# Optional integration checks; normal desktop builds do not need a test database.
+option(MONITOR_BUILD_TESTS "Build report and admin seed integration checks" OFF)
+if(MONITOR_BUILD_TESTS)
+    add_executable(MonitorEveryPartChecks
+        tests/report_checks.cpp src/admin_seed.cpp src/auth.cpp src/database.cpp
+        src/database_setup.cpp src/reports_data.cpp src/report_format.cpp src/initial_setup.cpp
+        src/helpers.cpp src/helpers_controls.cpp src/ui_toast.cpp resources/app.rc)
+    get_target_property(APP_INCLUDE_DIRS MonitorEveryPart INCLUDE_DIRECTORIES)
+    get_target_property(APP_LIBRARIES MonitorEveryPart LINK_LIBRARIES)
+    if(APP_INCLUDE_DIRS)
+        target_include_directories(MonitorEveryPartChecks PRIVATE ${APP_INCLUDE_DIRS})
+    endif()
+    target_link_libraries(MonitorEveryPartChecks PRIVATE ${APP_LIBRARIES})
+    target_compile_definitions(MonitorEveryPartChecks PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+    if(MSVC)
+        target_compile_options(MonitorEveryPartChecks PRIVATE /W3 /utf-8)
+    else()
+        target_compile_options(MonitorEveryPartChecks PRIVATE -Wall)
+        target_link_options(MonitorEveryPartChecks PRIVATE -static-libgcc -static-libstdc++)
+    endif()
+endif()

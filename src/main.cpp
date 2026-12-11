@@ -3,10 +3,10 @@
 // Program entry point (wWinMain = WinMain for Unicode programs).
 //   1. Read config.ini (next to the exe).
 //   2. Connect to MySQL and check that the database is up to date.
-//      If anything is missing, open the Database Connection window
-//      (ui_settings.cpp) instead of stopping, so a new user can set up
+//      If anything is missing, open Initial Setup (ui_onboarding.cpp)
+//      instead of stopping, so a new user can set up
 //      everything from inside the app.
-//   3. Show "Create First Admin" (empty users table) or the login window.
+//   3. Show the administrator step (empty users table) or the login window.
 //   4. Run the message loop until the program quits.
 // =====================================================================
 #include "app_state.h"
@@ -27,7 +27,7 @@ static bool loadSettings(std::string& problem) {
     std::string path = getExeFolder() + "\\config.ini";
     if (!fileExists(path)) {
         problem = "Welcome! Enter the details of your MySQL or XAMPP database,\n"
-                  "then click Create / Update Database and Save and Continue.";
+                  "then click Continue to set up the database.";
         return false;
     }
     std::string errorText;
@@ -37,13 +37,13 @@ static bool loadSettings(std::string& problem) {
     }
     // A short secret could be guessed, which would let someone forge tokens.
     if (appState.config.jwtSecret.size() < 32) {
-        problem = "config.ini has no valid jwt_secret.\nClick Save and Continue to create a new one.";
+        problem = "The login settings need to be renewed.\nClick Continue to save the connection settings.";
         return false;
     }
     return true;
 }
 
-// Opens "Create First Admin" when there are no users yet, otherwise the login window.
+// Opens the administrator step when there are no users, otherwise the login window.
 // Returns false (after a message) when the users table cannot be read.
 bool showStartWindow() {
     int userCount = countUsers(appState);
@@ -59,35 +59,51 @@ bool showStartWindow() {
     return true;
 }
 
-// Decides which window to show first: the Database Connection window when
+// Decides which window to show first: Initial Setup when
 // something is not ready yet, otherwise setup or login.
 static void openFirstWindow() {
     std::string problem;
     if (!loadSettings(problem)) {
-        showSettingsWindow(problem);
+        showOnboardingWindow(problem);
         return;
     }
     AppConfig& config = appState.config;
     if (!appState.db.connect(config.dbHost, config.dbPort, config.dbUser, config.dbPassword, config.dbName)) {
-        showSettingsWindow("Could not connect to the database. MySQL says:\n" + appState.db.getLastErrorText());
+        showOnboardingWindow("Could not connect to the database. MySQL says:\n" + appState.db.getLastErrorText());
         return;
     }
     int version = 0;
     if (!getDatabaseVersion(appState.db, version) || version < getLatestDatabaseVersion()) {
-        showSettingsWindow("The database must be created or updated for this version of the app.\n"
+        showOnboardingWindow("The database must be created or updated for this version of the app.\n"
                            "Click Create / Update Database (your data is kept).");
         return;
     }
     if (!showStartWindow()) {
-        showSettingsWindow("The users table could not be read. Check the database settings.");
+        showOnboardingWindow("The users table could not be read. Check the database settings.");
     }
 }
 
 // Windows calls wWinMain when the program starts.
 // hInstance: this program's handle. The other parameters are not used.
 // Returns the exit code of the program.
-int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
+int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR commandLine, int) {
     appState.hInstance = hInstance;
+
+    // Maintenance is explicit: normal startup never creates a default account.
+    if (trimText(toNarrow(commandLine)) == "--seed-admin") {
+        std::string message;
+        bool ok = loadSettings(message);
+        if (ok) {
+            const AppConfig& config = appState.config;
+            ok = appState.db.connect(config.dbHost, config.dbPort, config.dbUser,
+                                     config.dbPassword, config.dbName);
+            if (!ok) message = "Could not connect. Complete Database Connection in the app first.";
+        }
+        if (ok) ok = seedAdminAccount(appState.db, message);
+        MessageBoxW(nullptr, toWide(message).c_str(), L"MonitorEveryPart - Admin Seed",
+                    MB_OK | (ok ? MB_ICONINFORMATION : MB_ICONERROR));
+        return ok ? 0 : 1;
+    }
 
     // Load the common controls (ListView, date picker) with the modern v6 look.
     INITCOMMONCONTROLSEX controls = {};

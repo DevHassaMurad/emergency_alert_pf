@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MonitorEveryPart - LinkedIn poster</title>
+<style>
+  /* 1080 x 1350 = LinkedIn's 4:5 portrait size. Rendered at 2x for a sharp 2160 x 2700 PNG. */
+  @page { size: 1080px 1350px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #1F2933; background: #fff;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; position: relative; overflow: hidden; }
+
+  .shu { height: 150px; background: #0B1A30; display: flex; align-items: center; padding: 0 56px; gap: 26px; }
+  .shu .emblem { width: 104px; height: 104px; }
+  .shu .names img { width: 560px; display: block; }
+  .shu .names div { color: rgba(255,255,255,.78); font-size: 21px; letter-spacing: 3px; margin-top: 10px; font-weight: 500; }
+  .shu .year { margin-left: auto; color: #fff; font-size: 20px; font-weight: 600; letter-spacing: 2px;
+               border: 2px solid rgba(255,255,255,.35); border-radius: 30px; padding: 8px 18px; }
+
+  .main { background: linear-gradient(180deg, #FFFFFF 0%, #EEF1F5 100%); height: 1145px; padding: 30px 56px 0; position: relative; }
+  .main::before { content: ""; position: absolute; right: -160px; top: -80px; width: 520px; height: 520px; border-radius: 50%;
+                  background: radial-gradient(circle, rgba(217,48,37,.13), rgba(217,48,37,0) 70%); }
+  .brand { display: flex; align-items: center; gap: 18px; position: relative; }
+  .brand img { width: 74px; height: 74px; filter: drop-shadow(0 8px 14px rgba(217,48,37,.28)); }
+  .brand .word { font-size: 52px; font-weight: 700; letter-spacing: -0.5px; }
+  .brand .word span { color: #D93025; }
+  .brand .tag { margin-left: auto; font-size: 17px; font-weight: 700; color: #D93025; letter-spacing: 3px;
+                background: #FDECEA; padding: 8px 14px; border-radius: 8px; }
+  h1 { font-size: 44px; line-height: 1.12; font-weight: 700; margin-top: 18px; letter-spacing: -0.5px; position: relative; }
+  h1 em { font-style: normal; color: #D93025; }
+  .lead { font-size: 21px; line-height: 1.45; color: #6B7680; margin-top: 10px; }
+
+  .visual { position: relative; height: 474px; margin-top: 24px; }
+  .visual .dash { position: absolute; left: 46px; top: 0; width: 880px; border-radius: 14px; border: 1px solid #E2E6EA;
+                  box-shadow: 0 26px 50px rgba(15,30,50,.20); }
+  .visual .dispatch { position: absolute; left: -10px; bottom: -8px; width: 350px; border-radius: 10px; border: 1px solid #E2E6EA;
+                      box-shadow: 0 22px 40px rgba(15,30,50,.30); }
+  .visual .toast { position: absolute; right: -10px; top: 300px; width: 330px; border-radius: 12px;
+                   box-shadow: 0 16px 32px rgba(15,30,50,.25); background: #fff; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+  .feature { background: #fff; border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center;
+             box-shadow: 0 6px 16px rgba(15,30,50,.07); border: 1px solid #E8ECF0; }
+  .feature .icon { font-size: 30px; width: 46px; height: 46px; border-radius: 12px; background: #FDECEA;
+                   display: flex; align-items: center; justify-content: center; flex: none; }
+  .feature b { display: block; font-size: 19px; }
+  .feature small { display: block; font-size: 15px; white-space: nowrap; color: #6B7680; margin-top: 2px; line-height: 1.3; }
+
+  .tech { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  .tech span { font-size: 16px; font-weight: 600; padding: 6px 14px; border-radius: 20px; background: #0B1A30; color: #fff; }
+  .tech span.label { background: none; color: #6B7680; padding: 6px 4px 6px 0; font-weight: 700; letter-spacing: 2px; font-size: 14px; }
+
+  .team { margin-top: 22px; }
+  .team h2 { font-size: 15px; letter-spacing: 3px; color: #D93025; font-weight: 700; margin-bottom: 10px; }
+  .members { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .member { background: #fff; border-radius: 14px; padding: 16px 12px; display: flex; gap: 11px; align-items: center;
+            border: 1px solid #E8ECF0; box-shadow: 0 6px 16px rgba(15,30,50,.07); }
+  .member .avatar { width: 44px; height: 44px; border-radius: 50%; background: #D93025; color: #fff; font-weight: 700;
+                    font-size: 17px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .member b { display: block; font-size: 16.5px; line-height: 1.2; }
+  .member small { display: block; font-size: 14px; color: #6B7680; letter-spacing: 1px; margin-top: 2px; font-weight: 600; }
+
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 55px; background: #0B1A30; color: rgba(255,255,255,.85);
+          display: flex; align-items: center; justify-content: space-between; padding: 0 56px; font-size: 17px; }
+  .foot b { color: #fff; }
+  .foot .red { color: #FF6B5E; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="shu">
+    <img class="emblem" src="assets/shu_emblem.svg" alt="SHU">
+    <div class="names">
+      <img src="assets/shu_wordmark_white.svg" alt="Salim Habib University">
+      <div>SEMESTER PROJECT</div>
+    </div>
+    <div class="year">2026</div>
+  </div>
+
+  <div class="main">
+    <div class="brand">
+      <img src="../../logo/MonitorEveryPart_logo.png" alt="">
+      <div class="word">Monitor<span>EveryPart</span></div>
+      <div class="tag">C++ DESKTOP APP</div>
+    </div>
+    <h1>One window for a city&rsquo;s <em>emergencies</em> and <em>noise</em>.</h1>
+    <p class="lead">Log calls, dispatch the right unit in one click, and watch noise sensors day and night.</p>
+
+    <div class="visual">
+      <img class="dash" src="../../manual/screens/dashboard.png" alt="Dashboard">
+      <img class="dispatch" src="../../manual/screens/dispatch.png" alt="Dispatch window">
+      <img class="toast" src="../../manual/screens/toast.png" alt="Toast message">
+    </div>
+
+    <div class="features">
+      <div class="feature"><div class="icon">&#x1F4C8;</div><div><b>Live dashboard</b><small>Refreshes every 10 seconds</small></div></div>
+      <div class="feature"><div class="icon">&#x1F691;</div><div><b>Smart dispatch</b><small>Suggests Fire, Ambulance or Police</small></div></div>
+      <div class="feature"><div class="icon">&#x1F50A;</div><div><b>Noise sensors</b><small>Day and night limits per area</small></div></div>
+      <div class="feature"><div class="icon">&#x26A0;&#xFE0F;</div><div><b>Automatic alerts</b><small>3 violations raise a request</small></div></div>
+      <div class="feature"><div class="icon">&#x1F4CA;</div><div><b>Reports &amp; export</b><small>11 reports: CSV, HTML, PDF</small></div></div>
+      <div class="feature"><div class="icon">&#x1F512;</div><div><b>Secure access</b><small>Roles, JWT, salted passwords</small></div></div>
+    </div>
+
+    <div class="tech">
+      <span class="label">BUILT WITH</span>
+      <span>C++17</span><span>Win32 API</span><span>MySQL / MariaDB</span><span>OpenSSL</span><span>JWT</span><span>CMake</span>
+    </div>
+
+    <div class="team">
+      <h2>THE TEAM</h2>
+      <div class="members">
+        <div class="member"><div class="avatar">HM</div><div><b>Hassan Durra Murad</b><small>F26CSC003</small></div></div>
+        <div class="member"><div class="avatar">MS</div><div><b>Mahnoor Saeed</b><small>F26CSC023</small></div></div>
+        <div class="member"><div class="avatar">M</div><div><b>Mania</b><small>F26CSC035</small></div></div>
+        <div class="member"><div class="avatar">AU</div><div><b>Asadullah Unar</b><small>F26CSC013</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div><b>MonitorEveryPart</b> &middot; Smart Emergency Response &amp; Noise Monitoring</div>
+    <div class="red">Salim Habib University</div>
+  </div>
+</body>
+</html>

@@ -1,134 +1,112 @@
-// =====================================================================
 // ui_setup.cpp
-// First-run window "Create First Admin". It is shown only when the users
-// table is empty. There are no default accounts, ever: the person who
-// installs the app chooses the first admin's username and password.
-// =====================================================================
-#include "app_state.h"
-#include "auth.h"
+// Step two of initial setup: create a personal first admin, explicitly use the
+// demo seed, or continue with an existing administrator without changing accounts.
 #include "modules.h"
+#include "auth.h"
 
-// Control IDs of the setup window
 #define IDC_SETUP_FULLNAME 301
 #define IDC_SETUP_USERNAME 302
 #define IDC_SETUP_PASSWORD 303
 #define IDC_SETUP_CONFIRM  304
 #define IDC_SETUP_INFO     305
-#define IDC_SETUP_CREATE   IDOK   // Enter key = Create
+#define IDC_SETUP_DEMO     306
+#define IDC_SETUP_LABEL_FIRST 320
+#define IDC_SETUP_DEMO_HINT 324
 
-// Creates all controls of the setup window. window: the setup window.
-static void buildSetupControls(HWND window) {
-    makeTitle(window, "Create First Admin", 40, 24, 380);
-    HWND info = makeLabel(window, "Welcome! No user accounts exist yet. Create the administrator "
-                                  "account you will use to log in and manage other users.",
-                          40, 62, 380, 40);
-    SetWindowLongPtrW(info, GWLP_ID, IDC_SETUP_INFO);
-
-    makeLabel(window, "Full name", 40, 112, 380, 20);
-    makeEdit(window, IDC_SETUP_FULLNAME, 40, 134, 380, 28, 0);
-    makeLabel(window, "Username (4-20 letters, digits or _)", 40, 172, 380, 20);
-    makeEdit(window, IDC_SETUP_USERNAME, 40, 194, 380, 28, 0);
-    makeLabel(window, "Password (8+ characters, a letter and a number)", 40, 232, 380, 20);
-    makeEdit(window, IDC_SETUP_PASSWORD, 40, 254, 380, 28, ES_PASSWORD);
-    makeLabel(window, "Confirm password", 40, 292, 380, 20);
-    makeEdit(window, IDC_SETUP_CONFIRM, 40, 314, 380, 28, ES_PASSWORD);
-    makeButton(window, IDC_SETUP_CREATE, "Create Admin", 40, 362, 380, 34);
+// Updates the account step after selecting a database or creating an admin.
+// Existing accounts hide all account-creation controls.
+void refreshInitialAccountPanel(HWND panel) {
+    int status = getInitialAccountStatus(appState.db);
+    bool empty = status == INITIAL_ACCOUNT_EMPTY;
+    for (int i = 0; i < 4; i++) {
+        ShowWindow(GetDlgItem(panel, IDC_SETUP_FULLNAME + i), empty ? SW_SHOW : SW_HIDE);
+        ShowWindow(GetDlgItem(panel, IDC_SETUP_LABEL_FIRST + i), empty ? SW_SHOW : SW_HIDE);
+    }
+    ShowWindow(GetDlgItem(panel, IDC_SETUP_DEMO), empty ? SW_SHOW : SW_HIDE);
+    ShowWindow(GetDlgItem(panel, IDC_SETUP_DEMO_HINT), empty ? SW_SHOW : SW_HIDE);
+    std::string message = "Create your administrator account below, or choose the demo administrator.";
+    if (status == INITIAL_ACCOUNT_READY) {
+        message = "An active administrator already exists. Click Continue to use your existing account. "
+                  "Accounts and passwords are kept.";
+    } else if (status == INITIAL_ACCOUNT_LOCKED) {
+        message = "Accounts already exist, but no active administrator is available. "
+                  "Ask the database owner to restore administrator access before continuing.";
+    } else if (status == INITIAL_ACCOUNT_ERROR) {
+        message = "Could not check accounts. Go Back and check your database connection.";
+    }
+    setFieldText(panel, IDC_SETUP_INFO, message);
+    setFieldText(panel, IDC_SETUP_PASSWORD, "");
+    setFieldText(panel, IDC_SETUP_CONFIRM, "");
 }
 
-// Validates the form and creates the first Admin account. window: the setup window.
-static void handleCreateAdmin(HWND window) {
-    std::string fullName = getFieldText(window, IDC_SETUP_FULLNAME);
-    std::string username = getFieldText(window, IDC_SETUP_USERNAME);
-    std::string password = getText(GetDlgItem(window, IDC_SETUP_PASSWORD));
-    std::string confirm = getText(GetDlgItem(window, IDC_SETUP_CONFIRM));
-
-    if (fullName.size() < 2 || fullName.size() > 100) {
-        showFieldError(window, GetDlgItem(window, IDC_SETUP_FULLNAME), "Full name must be 2 to 100 characters.");
-        return;
+// Saves a custom first administrator or accepts an existing one.
+// Returns true when step three can open; false keeps the user on this form.
+bool finishInitialAccountStep(HWND panel) {
+    int status = getInitialAccountStatus(appState.db);
+    if (status == INITIAL_ACCOUNT_READY) return true;
+    if (status != INITIAL_ACCOUNT_EMPTY) {
+        showError(panel, status == INITIAL_ACCOUNT_ERROR ? "Could not check accounts. Please check your connection."
+                     : "An existing administrator must be restored before you can continue.");
+        refreshInitialAccountPanel(panel);
+        return false;
     }
-    if (!isUsernameValid(username)) {
-        showFieldError(window, GetDlgItem(window, IDC_SETUP_USERNAME),
-                       "Username must be 4 to 20 characters: letters, digits or _ only.");
-        return;
+    std::string fullName = getFieldText(panel, IDC_SETUP_FULLNAME);
+    std::string username = getFieldText(panel, IDC_SETUP_USERNAME);
+    std::string password = getText(GetDlgItem(panel, IDC_SETUP_PASSWORD));
+    std::string confirm = getText(GetDlgItem(panel, IDC_SETUP_CONFIRM));
+    std::string message;
+    int invalidField = validateInitialAdministrator(fullName, username, password, confirm, message);
+    if (invalidField != 0) {
+        showFieldError(panel, GetDlgItem(panel, IDC_SETUP_FULLNAME + invalidField - 1), message);
+        return false;
     }
-    if (!isPasswordStrong(password)) {
-        showFieldError(window, GetDlgItem(window, IDC_SETUP_PASSWORD),
-                       "Password must be at least 8 characters and contain a letter and a number.");
-        return;
+    if (!createInitialAdministrator(appState, fullName, username, password, confirm, message)) {
+        showError(panel, message);
+        return false;
     }
-    if (password != confirm) {
-        showFieldError(window, GetDlgItem(window, IDC_SETUP_CONFIRM), "The two passwords do not match.");
-        return;
-    }
-    // Check again that nobody created a user in the meantime.
-    if (countUsers(appState) != 0) {
-        showError(window, "A user already exists. Please log in instead.");
-    } else if (!createUserAccount(appState, fullName, username, password, "Admin", true)) {
-        appState.db.reportError(window, "Could not create the admin account.");
-        return;
-    } else {
-        logActivity(appState, "Create User", "First admin '" + username + "' created during setup");
-        showInfo(window, "Admin account created. Please log in.");
-    }
-    // Open the login window first, then close this one.
-    showLoginWindow();
-    DestroyWindow(window);
+    appState.onboardingUsername = username;
+    refreshInitialAccountPanel(panel);
+    return true;
 }
 
-// Window procedure of the setup window.
-static LRESULT CALLBACK setupWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
-    switch (message) {
-    case WM_COMMAND:
-        if (LOWORD(wParam) == IDC_SETUP_CREATE) {
-            handleCreateAdmin(window);
-            return 0;
-        }
-        break;
-    case WM_CTLCOLORSTATIC: {
-        HDC hdc = (HDC)wParam;
-        SetBkColor(hdc, COLOR_WHITE_BG);
-        SetTextColor(hdc, GetDlgCtrlID((HWND)lParam) == IDC_SETUP_INFO ? COLOR_MUTED : COLOR_TEXT);
-        return (LRESULT)appState.brushBackground;
-    }
-    case WM_CLOSE:
-        DestroyWindow(window);
-        return 0;
-    case WM_DESTROY:
-        appState.hSetupWindow = nullptr;
-        // If the user closed setup without creating an admin, quit the program,
-        // or show the (hidden) login window again if it exists.
-        if (appState.hLoginWindow == nullptr) {
-            PostQuitMessage(0);
+// Handles the explicit demo option only on an empty database.
+static LRESULT CALLBACK initialAccountPanelProc(HWND panel, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (message == WM_COMMAND && LOWORD(wParam) == IDC_SETUP_DEMO) {
+        std::string result;
+        if (seedInitialAdministrator(appState.db, result)) {
+            appState.onboardingUsername = "admin@gmail.com";
+            refreshInitialAccountPanel(panel);
+            showOnboardingStep(3);
         } else {
-            ShowWindow(appState.hLoginWindow, SW_SHOW);
+            showError(panel, result);
+            refreshInitialAccountPanel(panel);
         }
         return 0;
     }
-    return handlePanelDefault(window, message, wParam, lParam);
+    return handlePanelDefault(panel, message, wParam, lParam);
 }
 
-// Creates and shows the "Create First Admin" window in the centre of the screen.
-void showSetupWindow() {
-    WNDCLASSEXW windowClass = {};
-    windowClass.cbSize = sizeof(windowClass);
-    windowClass.lpfnWndProc = setupWindowProc;
-    windowClass.hInstance = appState.hInstance;
-    windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    windowClass.hIcon = appState.iconLarge;    // our logo in the title bar and Alt+Tab
-    windowClass.hIconSm = appState.iconSmall;
-    windowClass.hbrBackground = appState.brushBackground;
-    windowClass.lpszClassName = L"MEPSetupWindow";
-    RegisterClassExW(&windowClass);
+// Builds the administrator form inside the wizard. parent is its top-level window.
+HWND createInitialAccountPanel(HWND parent) {
+    HWND panel = createPanelWindow(parent, L"MEPInitialAccountPanel", initialAccountPanelProc);
+    makeTitle(panel, "Administrator Account", 40, 22, 440);
+    HWND info = makeLabel(panel, "", 40, 62, 440, 68);
+    SetWindowLongPtrW(info, GWLP_ID, IDC_SETUP_INFO);
+    const std::vector<std::string> labels = {"Full name", "Username (4-20 letters, digits or _)",
+        "Password (8-64 characters, a letter and a number)", "Confirm password"};
+    for (int i = 0; i < 4; i++) {
+        int y = 140 + i * 56;
+        HWND label = makeLabel(panel, labels[i], 40, y, 440, 20);
+        SetWindowLongPtrW(label, GWLP_ID, IDC_SETUP_LABEL_FIRST + i);
+        makeEdit(panel, IDC_SETUP_FULLNAME + i, 40, y + 22, 440, 28, i >= 2 ? ES_PASSWORD : 0);
+    }
+    makeButton(panel, IDC_SETUP_DEMO, "Use demo admin (admin@gmail.com)", 40, 386, 440, 34);
+    HWND hint = makeLabel(panel, "The demo option uses the password supplied for this project.", 40, 430, 440, 32);
+    SetWindowLongPtrW(hint, GWLP_ID, IDC_SETUP_DEMO_HINT);
+    return panel;
+}
 
-    int width = 480;
-    int height = 470;
-    int x = (GetSystemMetrics(SM_CXSCREEN) - width) / 2;
-    int y = (GetSystemMetrics(SM_CYSCREEN) - height) / 2;
-    appState.hSetupWindow = CreateWindowExW(0, L"MEPSetupWindow", L"MonitorEveryPart - First Run Setup",
-                                            WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
-                                            x, y, width, height, nullptr, nullptr, appState.hInstance, nullptr);
-    buildSetupControls(appState.hSetupWindow);
-    ShowWindow(appState.hSetupWindow, SW_SHOW);
-    UpdateWindow(appState.hSetupWindow);
-    SetFocus(GetDlgItem(appState.hSetupWindow, IDC_SETUP_FULLNAME));
+// Opens the account step when a configured database has no users yet.
+void showSetupWindow() {
+    showOnboardingWindow("", 2);
 }

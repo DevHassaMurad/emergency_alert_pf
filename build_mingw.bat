@@ -61,7 +61,10 @@ for /f "tokens=3" %%d in ('ntldd -R build-mingw\MonitorEveryPart.exe ^| findstr 
 
 copy /y config.ini.example dist\MonitorEveryPart\ >nul
 copy /y setup.bat dist\MonitorEveryPart\ >nul
+copy /y seed_admin.bat dist\MonitorEveryPart\ >nul
 if exist docs\MonitorEveryPart_User_Manual.pdf copy /y docs\MonitorEveryPart_User_Manual.pdf dist\MonitorEveryPart\ >nul
+if exist docs\MonitorEveryPart_Technical_Documentation.pdf copy /y docs\MonitorEveryPart_Technical_Documentation.pdf dist\MonitorEveryPart\ >nul
+if exist docs\MonitorEveryPart_Presentation_Flow.pdf copy /y docs\MonitorEveryPart_Presentation_Flow.pdf dist\MonitorEveryPart\ >nul
 if not exist dist\MonitorEveryPart\database mkdir dist\MonitorEveryPart\database
 copy /y database\schema.sql dist\MonitorEveryPart\database\ >nul
 copy /y database\sample_data.sql dist\MonitorEveryPart\database\ >nul
@@ -71,7 +74,7 @@ if exist config.ini copy /y config.ini dist\MonitorEveryPart\ >nul
 
 echo.
 echo Done! Run dist\MonitorEveryPart\MonitorEveryPart.exe
-echo (First time: the app opens Database Connection to create the database and config.ini.)
+echo (First time: the app opens the three-step Initial Setup.)
 exit /b 0
 
 :failed

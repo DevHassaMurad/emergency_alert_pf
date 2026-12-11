@@ -111,7 +111,14 @@ Add a new module as `src/module_<name>.cpp`, declare it in `modules.h`, add a si
 ## Authentication rules
 
 1. On start, read `config.ini` (`db_host, db_port, db_user, db_password, db_name, jwt_secret, token_minutes`). If `jwt_secret` is shorter than 32 characters, show an error and exit.
-2. If the `users` table is empty, show **Create First Admin**. There are no default accounts, ever.
+2. On first run, show the three-step **Initial Setup** (Database, Administrator, Ready).
+   If the database is already configured but the users table is empty, open Administrator.
+   Login has an Initial Setup button to reopen the wizard. Existing accounts cannot be
+   modified through onboarding. Normal startup never creates default accounts.
+   User-authorized exception: `seed_admin.bat` / `MonitorEveryPart.exe --seed-admin` explicitly
+   creates the requested `admin@gmail.com` demo Admin from a stored salted hash. Existing
+   accounts and passwords are preserved. The wizard also offers an explicit demo seed button
+   only on an empty database. Do not run the seed automatically at normal startup.
 3. Login: verify the salted SHA-256 hash and block inactive users. After 5 failed attempts, disable Login for 30 s.
 4. On success, create a JWT (HS256): `iss="MonitorEveryPart"`, `sub=<user id>`, `name`, `role`, `iat`, `exp=now+token_minutes`. Keep it in memory only.
 5. `requireRole()` verifies the signature and expiry and reads the `role` claim. If the token has expired, show "Session expired, please log in again" and return to login.
@@ -163,6 +170,7 @@ Hide or disable controls the current role cannot use.
 - [ ] **Staff:** add, view, update, delete with a unit dropdown (including "None") and an On Duty checkbox.
 - [ ] **Users (Admin):** create-user form with validation; edit role and active status; reset password; admin cannot deactivate self.
 - [ ] **Activity Log:** latest 200 rows, filter by user.
+- [x] **Reports & Export:** 11 reports, inclusive dates, table preview, CSV and printable HTML export.
 - [ ] `build.bat` produces `dist\MonitorEveryPart\MonitorEveryPart.exe` plus all required DLLs, and it runs with a double-click (no console window).
 
 ## How to work in this repo

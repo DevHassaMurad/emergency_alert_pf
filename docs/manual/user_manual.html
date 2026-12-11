@@ -16,7 +16,7 @@
     <div class="bar"></div>
     <img src="screens/dashboard.png" alt="Dashboard">
   </div>
-  <div class="meta">Version 1.0 &nbsp;·&nbsp; For control-room operators, administrators and viewers &nbsp;·&nbsp; Windows 10 / 11</div>
+  <div class="meta">Updated 11 December 2026 &nbsp;·&nbsp; For control-room operators, administrators and viewers &nbsp;·&nbsp; Windows 10 / 11</div>
 </div>
 
 <!-- ============================= CONTENTS ============================ -->
@@ -38,6 +38,7 @@
     <li><a href="#staff">Staff</a></li>
     <li><a href="#users">Users (Admin only)</a></li>
     <li><a href="#log">Activity Log</a></li>
+    <li><a href="#reports">Reports &amp; Export</a></li>
     <li><a href="#rules">Quick reference: input rules</a></li>
     <li><a href="#trouble">Troubleshooting</a></li>
   </ol>
@@ -47,8 +48,7 @@
 <section id="about">
   <h1>1. What MonitorEveryPart does</h1>
   <p>MonitorEveryPart is a Windows program for a city control room. It brings three jobs into one window:</p>
-  <table>
-    <tr><th style="width:26%">Job</th><th>What you do with it</th></tr>
+  <table><thead><tr><th style="width:26%">Job</th><th>What you do with it</th></tr></thead>
     <tr><td><b>Noise monitoring</b></td><td>Sensors placed in city areas record noise levels in decibels (dB). Each reading is compared with the area's <i>day</i> or <i>night</i> limit. Readings above the limit are marked as violations and shown in red.</td></tr>
     <tr><td><b>Emergency requests</b></td><td>Record incidents (gunshot, fire alarm, vehicle collision, medical, noise violation and more), send a response unit, and follow the request until it is resolved.</td></tr>
     <tr><td><b>Resources</b></td><td>Keep the lists of response <b>Units</b> (Ambulance, Fire, Police), <b>Staff</b>, city <b>Areas</b>, <b>Sensors</b> and the <b>Users</b> who may log in.</td></tr>
@@ -59,66 +59,36 @@
 <!-- =============================== 2 ================================= -->
 <section id="install" class="chapter">
   <h1>2. Installing and starting the app</h1>
-
-  <h2>2.1 What you need</h2>
-  <table>
-    <tr><th style="width:30%">Item</th><th>Notes</th></tr>
-    <tr><td>Windows 10 or 11 (64-bit)</td><td>No other runtime needs to be installed. Everything the program needs is in its folder.</td></tr>
-    <tr><td>The <code>MonitorEveryPart</code> folder</td><td>Contains <code>MonitorEveryPart.exe</code>, its DLL files, <code>setup.bat</code>, <code>config.ini.example</code> and the <code>database</code> folder. Keep all files together.</td></tr>
-    <tr><td>A database server</td><td>The easiest choice is <b>XAMPP</b> (free, from apachefriends.org): it includes MariaDB, which works the same as MySQL for this app. MySQL Server 8 also works.</td></tr>
-  </table>
-
-  <h2>2.2 One-time setup (about 5 minutes)</h2>
+  <h2>2.1 Before you begin</h2>
+  <p>Use Windows 10/11 (64-bit), the complete extracted MonitorEveryPart folder, and a running MySQL-compatible server. XAMPP includes MariaDB, which this app supports. Start MySQL in the XAMPP Control Panel before opening the app.</p>
+  <div class="box"><b>Keep the complete folder together.</b>Run MonitorEveryPart.exe from the extracted app folder with all its DLLs. Do not run the compiler output from build-mingw or copy only the EXE. Missing libmariadb.dll means the runtime files are not beside the executable.</div>
+  <h2>2.2 Initial Setup: three steps</h2>
+  <div class="flow"><span class="chip blue">1. Database</span><span class="arrow">&gt;</span><span class="chip blue">2. Administrator</span><span class="arrow">&gt;</span><span class="chip green">3. Ready</span><span class="arrow">&gt;</span><span class="chip">Login</span></div>
   <ol class="steps">
-    <li><b>Install XAMPP</b> (or MySQL Server 8). In XAMPP you only need the <i>MySQL</i> component.</li>
-    <li><b>Start the database.</b> Open the <span class="ui">XAMPP Control Panel</span> and click <span class="ui">Start</span> next to <i>MySQL</i>. The name turns green.</li>
-    <li><b>Copy the MonitorEveryPart folder</b> anywhere you like, for example <code>C:\MonitorEveryPart</code>. If you received a ZIP file, right-click it and choose <span class="ui">Extract All</span> first.</li>
-    <li><b>Double-click <code>setup.bat</code></b> in that folder. It:
-      <ul>
-        <li>finds the MySQL program automatically (XAMPP, MySQL Server or the PATH),</li>
-        <li>asks for the MySQL user (press <kbd>Enter</kbd> for <code>root</code>) and password (for a fresh XAMPP just press <kbd>Enter</kbd>, there is no password),</li>
-        <li>creates the database <code>monitor_every_part</code> with sample areas, sensors, units and staff (type <kbd>Y</kbd> to confirm),</li>
-        <li>writes <code>config.ini</code> with your settings and a new random security key.</li>
-      </ul></li>
-    <li><b>Double-click <code>MonitorEveryPart.exe</code>.</b> The first start shows <span class="ui">Create First Admin</span> (see chapter 3).</li>
+    <li><b>Database:</b> open MonitorEveryPart.exe. A fresh copy opens Initial Setup. Enter the MySQL host, port, user, password and database name. Fresh XAMPP normally uses 127.0.0.1, port 3306, user root and an empty password.</li>
+    <li>Click <span class="ui">Test Connection</span>. Select optional sample data, then <span class="ui">Continue</span>. If the database needs creation or an update, confirm it. The separate <span class="ui">Create / Update Database</span> button can also perform this action.</li>
+    <li><b>Administrator:</b> create your own first account, or explicitly choose <span class="ui">Use demo admin (admin@gmail.com)</span> on an empty database. The demo option uses the project password supplied separately. When an active administrator already exists, Continue keeps that account and its current password.</li>
+    <li><b>Ready:</b> review the database/server and account summary, then click <span class="ui">Go to Login</span>.</li>
   </ol>
-  <div class="box warn"><b>Running setup.bat again deletes all data</b> if you answer <kbd>Y</kbd> to "Create the database now". Answer <kbd>N</kbd> if you only want to rewrite <code>config.ini</code>.</div>
-
-  <h2>2.3 Starting every day</h2>
-  <ol class="steps">
-    <li>Make sure MySQL is running (XAMPP Control Panel → <span class="ui">Start</span>). Tip: in XAMPP's <span class="ui">Config</span> you can tick MySQL under <i>Autostart of modules</i>.</li>
-    <li>Double-click <code>MonitorEveryPart.exe</code> and log in.</li>
-  </ol>
-
-  <h2>2.4 The config.ini file</h2>
-  <p><code>setup.bat</code> writes this file for you. You only need to edit it (with Notepad) if the database moves to another computer or the password changes.</p>
-  <table>
-    <tr><th style="width:26%">Setting</th><th>Meaning</th></tr>
-    <tr><td><code>db_host</code>, <code>db_port</code></td><td>Where the database server is. Usually <code>127.0.0.1</code> and <code>3306</code>. For a shared server, use that computer's IP address.</td></tr>
-    <tr><td><code>db_user</code>, <code>db_password</code></td><td>The MySQL login.</td></tr>
-    <tr><td><code>db_name</code></td><td><code>monitor_every_part</code></td></tr>
-    <tr><td><code>jwt_secret</code></td><td>A secret key (at least 32 characters) that protects logins. setup.bat creates a random one. Each computer can have its own.</td></tr>
-    <tr><td><code>token_minutes</code></td><td>How long a login stays valid. After this time you are asked to log in again. Default 60.</td></tr>
-  </table>
-  <div class="box red"><b>Keep config.ini private.</b> It contains the database password. Never e-mail it or upload it.</div>
+  <p>For your own account, supply a name of 2-100 characters, a unique username of 4-20 letters, digits or underscores, and matching passwords of 8-64 characters with a letter and a number. Login accepts the seeded demo email as its account name.</p>
+  <h2>2.3 Back, Cancel and reopening setup</h2>
+  <p><span class="ui">Back</span> returns to the previous page and keeps the connection input. Completed database/account changes remain saved if you cancel. Cancel exits a fresh installation; when opened from Login, it returns to Login. Reopen the wizard using <span class="ui">Initial Setup</span> on the login screen. <span class="ui">Database Settings</span> opens just the connection form.</p>
+  <p>If configuration is valid but there are no accounts, startup goes directly to the Administrator page. Existing accounts cannot be replaced from onboarding. If accounts exist but none is an active Admin, contact the database owner to restore access.</p>
+  <h2>2.4 Starting every day and keeping settings</h2>
+  <p>Start MySQL, open MonitorEveryPart.exe and log in. Initial Setup writes config.ini next to the EXE and generates a signing secret when needed. Keep config.ini private: it contains the database credentials. The token_minutes setting controls session length (default 60 minutes).</p>
+  <div class="box warn"><b>Developer reset is different from normal setup.</b>The app's Create / Update Database preserves existing data. The optional setup.bat / database/schema.sql route can reset the database when confirmed. It is not needed for normal onboarding.</div>
 </section>
 
 <!-- =============================== 3 ================================= -->
 <section id="login" class="chapter">
   <h1>3. First start, logging in and out</h1>
 
-  <h2>3.1 Create First Admin</h2>
-  <p>The app has <b>no built-in accounts</b>. The very first time it starts on an empty database it shows <span class="ui">Create First Admin</span>. Fill in:</p>
-  <ul>
-    <li><b>Full name</b>: 2 to 100 characters.</li>
-    <li><b>Username</b>: 4 to 20 characters, only letters, digits and <code>_</code>.</li>
-    <li><b>Password</b>: at least 8 characters, with at least one letter and one number. Type it twice.</li>
-  </ul>
-  <p>Click <span class="ui">Create Admin</span>. The message "Admin account created. Please log in." appears, followed by the login window.</p>
-
+  <h2>3.1 Initial account and registration</h2>
+  <p>The Administrator page of Initial Setup creates the first account. Choosing the demo seed is explicit; normal startup does not automatically add it. After setup, an Admin creates further accounts in Users. There is no public registration screen.</p>
+  <p>The optional seed_admin.bat performs the demo seed outside the wizard after the connection is configured. Repeating it preserves an existing password. It does not promote an existing non-admin account.</p>
   <h2>3.2 Logging in</h2>
-  <figure class="small"><img src="screens/login.png" alt="Login window"><figcaption>Figure 1: The login window</figcaption></figure>
-  <p>Type your username and password and click <span class="ui">Login</span> (or press <kbd>Enter</kbd>).</p>
+  <figure class="small"><img src="screens/login.png" alt="Login window"><figcaption>Figure 1: Earlier login layout. The current login also has Initial Setup and Database Settings buttons.</figcaption></figure>
+  <p>Type your username (or the seeded demo email) and password and click <span class="ui">Login</span> (or press <kbd>Enter</kbd>).</p>
   <ul>
     <li>A wrong username or password always shows the same message: <i>"Invalid username or password"</i>. This is on purpose, so nobody can find out which usernames exist.</li>
     <li>After <b>5 failed attempts</b> the Login button is locked for <b>30 seconds</b>.</li>
@@ -134,8 +104,7 @@
 <section id="tour" class="chapter">
   <h1>4. A tour of the main window</h1>
   <figure><img src="screens/requests.png" alt="Main window"><figcaption>Figure 2: The main window, showing the Requests module</figcaption></figure>
-  <table>
-    <tr><th style="width:22%">Part</th><th>What it shows</th></tr>
+  <table><thead><tr><th style="width:22%">Part</th><th>What it shows</th></tr></thead>
     <tr><td><b>Header</b> (top)</td><td>App name, your name and role, a live clock, and the <span class="ui">Logout</span> button.</td></tr>
     <tr><td><b>Sidebar</b> (left)</td><td>One button per module. The active module is highlighted in blue. Modules your role may not open are hidden.</td></tr>
     <tr><td><b>Content area</b></td><td>The selected module. Most modules have a <b>form on the left</b> and a <b>list on the right</b>.</td></tr>
@@ -161,8 +130,7 @@
   <h2>4.3 Toasts and message boxes</h2>
   <p>When something works, a small <b>toast</b> slides in at the bottom-right of the window and fades away by itself after about 3 seconds. You do not need to click it, and you can keep typing. Click it to close it sooner.</p>
   <figure class="small"><img src="screens/toast.png" alt="Toast"><figcaption>Figure 3: A green "Done" toast after a status change</figcaption></figure>
-  <table>
-    <tr><th style="width:22%">Toast colour</th><th>Meaning</th></tr>
+  <table><thead><tr><th style="width:22%">Toast colour</th><th>Meaning</th></tr></thead>
     <tr><td style="color:#1E8E3E"><b>Green tick</b></td><td>Done: something was saved, created, dispatched or deleted.</td></tr>
     <tr><td style="color:#1A73E8"><b>Blue "i"</b></td><td>Information, e.g. "Welcome" after login, simulation started or stopped.</td></tr>
     <tr><td style="color:#E37400"><b>Amber "!"</b></td><td>Needs attention, e.g. a Noise Violation request was created automatically.</td></tr>
@@ -173,14 +141,14 @@
 <!-- =============================== 5 ================================= -->
 <section id="roles">
   <h1 style="margin-top:28px">5. Roles: who can do what</h1>
-  <table>
-    <tr><th>Module</th><th>Admin</th><th>Operator</th><th>Viewer</th></tr>
+  <table><thead><tr><th>Module</th><th>Admin</th><th>Operator</th><th>Viewer</th></tr></thead>
     <tr><td>Dashboard</td><td>View</td><td>View</td><td>View</td></tr>
     <tr><td>Requests</td><td>Full</td><td>Full</td><td>View only</td></tr>
     <tr><td>Noise Monitor</td><td>Full</td><td>Full</td><td>View only</td></tr>
     <tr><td>Areas, Sensors, Units, Staff</td><td>Add, edit, delete</td><td>View only</td><td>View only</td></tr>
     <tr><td>Users</td><td>Full</td><td>Hidden</td><td>Hidden</td></tr>
     <tr><td>Activity Log</td><td>View</td><td>View</td><td>View</td></tr>
+    <tr><td>Reports &amp; Export</td><td>Run / export</td><td>Run / export</td><td>Run / export</td></tr>
   </table>
   <p class="muted">Operators can never delete anything. Viewers can never change anything.</p>
 </section>
@@ -190,8 +158,7 @@
   <h1>6. Dashboard</h1>
   <figure><img src="screens/dashboard.png" alt="Dashboard"><figcaption>Figure 4: Dashboard</figcaption></figure>
   <p>The Dashboard gives a one-glance picture of the city. It <b>refreshes by itself every 10 seconds</b>.</p>
-  <table>
-    <tr><th style="width:28%">Card</th><th>Meaning</th></tr>
+  <table><thead><tr><th style="width:28%">Card</th><th>Meaning</th></tr></thead>
     <tr><td>Open Requests</td><td>Requests that are New, Dispatched or On Scene.</td></tr>
     <tr><td>Critical Open</td><td>Open requests with severity Critical.</td></tr>
     <tr><td>Units Available</td><td>Units that can be dispatched right now, out of the total.</td></tr>
@@ -222,8 +189,7 @@
   <ol class="steps">
     <li>Click a request with status <b>New</b> in the list, then <span class="ui">Dispatch Unit</span>.</li>
     <li>The window lists <b>only Available units</b>. The recommended type is listed first and already selected:
-      <table style="margin-top:6px">
-        <tr><th>Request type</th><th>Recommended unit</th></tr>
+      <table style="margin-top:6px"><thead><tr><th>Request type</th><th>Recommended unit</th></tr></thead>
         <tr><td>Fire Alarm, Explosion</td><td>Fire</td></tr>
         <tr><td>Vehicle Collision, Medical</td><td>Ambulance</td></tr>
         <tr><td>Gunshot, Glass Break, Scream / Distress, Noise Violation, Other</td><td>Police</td></tr>
@@ -306,10 +272,20 @@
 </section>
 
 <!-- =============================== 15 ================================ -->
+<section id="reports" class="chapter">
+  <h1>15. Reports &amp; Export</h1>
+  <div class="flow"><span class="chip blue">Choose report</span><span class="arrow">&gt;</span><span class="chip">Set dates</span><span class="arrow">&gt;</span><span class="chip">Run Report</span><span class="arrow">&gt;</span><span class="chip green">Export CSV / HTML</span></div>
+  <p>All three roles can view and export reports. Open <span class="ui">Reports &amp; Export</span> from the sidebar.</p>
+  <table><thead><tr><th>Summary reports</th><th>Detailed data reports</th></tr></thead>
+  <tr><td>Requests by type; requests by area; noise violations by area; unit activity.</td><td>All requests; noise readings; activity log; response units; staff; areas; sensors.</td></tr></table>
+  <ol class="steps"><li>Select a report. Read its description. Resource lists show the current state and disable dates.</li><li>For a dated report, select From and To. Both entire calendar days are included. From must not be later than To.</li><li>Click <span class="ui">Run Report</span>. Review the period, row count and table.</li><li>Click <span class="ui">Export CSV</span> for Excel, or <span class="ui">Export HTML</span> for a printable browser table. Choose a filename in Save As. To obtain PDF, open the HTML in a browser and print to PDF.</li></ol>
+  <p>The preview shows at most 1,000 rows; the export includes all rows returned by the query. Noise readings and activity-log queries are limited to 50,000 rows each. Use shorter periods for larger histories. An empty result can still export headings.</p>
+  <p>Changing the selected report or dates clears the old snapshot and disables export until Run Report is clicked again. Exports are snapshots; run again for fresh data. CSV preserves Unicode, quotes and line breaks, and treats formula-like cell values as text.</p>
+  <div class="box"><b>How to explain it:</b>"I select a report and period, run a database query, inspect the result and export that same result. The preview limit keeps the screen responsive; it does not reduce the export result."</div>
+</section>
 <section id="rules" class="chapter">
-  <h1>15. Quick reference: input rules</h1>
-  <table>
-    <tr><th style="width:28%">Field</th><th>Rule</th></tr>
+  <h1>16. Quick reference: input rules</h1>
+  <table><thead><tr><th style="width:28%">Field</th><th>Rule</th></tr></thead>
     <tr><td>Username</td><td>4 to 20 characters: letters, digits or <code>_</code>; must be unique</td></tr>
     <tr><td>Password</td><td>8 to 64 characters, at least one letter and one number</td></tr>
     <tr><td>Full name / Caller name</td><td>2 to 100 characters</td></tr>
@@ -325,20 +301,19 @@
 </section>
 
 <!-- =============================== 16 ================================ -->
-<section id="trouble">
-  <h1 style="margin-top:28px">16. Troubleshooting</h1>
-  <table>
-    <tr><th style="width:38%">Message or problem</th><th>What to do</th></tr>
-    <tr><td>"config.ini was not found next to MonitorEveryPart.exe"</td><td>Run <code>setup.bat</code>, or copy <code>config.ini.example</code> to <code>config.ini</code> and fill it in.</td></tr>
-    <tr><td>"jwt_secret in config.ini is missing or shorter than 32 characters"</td><td>Run <code>setup.bat</code> again and answer <kbd>N</kbd> to creating the database, <kbd>Y</kbd> to replacing config.ini.</td></tr>
-    <tr><td>"Could not connect to the MySQL database"</td><td>Start MySQL in the XAMPP Control Panel. Check <code>db_host</code>, <code>db_user</code> and <code>db_password</code> in config.ini.</td></tr>
-    <tr><td>"Could not read the users table. Did you run database\schema.sql?"</td><td>The database is missing. Run <code>setup.bat</code> and answer <kbd>Y</kbd> to creating the database.</td></tr>
-    <tr><td>Windows says "The code execution cannot proceed because a .dll was not found"</td><td>Some files were left behind when copying. Copy the <b>whole</b> MonitorEveryPart folder again.</td></tr>
-    <tr><td>Windows SmartScreen: "Windows protected your PC"</td><td>The program is not digitally signed. Click <span class="ui">More info</span> → <span class="ui">Run anyway</span>.</td></tr>
-    <tr><td>"Too many failed attempts. Please wait 30 seconds."</td><td>Wait 30 seconds. If you forgot your password, ask an Admin to reset it.</td></tr>
-    <tr><td>"You do not have permission for this action."</td><td>Your role does not allow it. Ask an Admin.</td></tr>
-    <tr><td>"Session expired, please log in again"</td><td>Log in again. Your login lasts <code>token_minutes</code> minutes.</td></tr>
-    <tr><td>The only Admin forgot their password</td><td>A technical person can empty the <code>users</code> table in the database; the app then shows Create First Admin again. All other data is kept.</td></tr>
+<section id="trouble" class="chapter">
+  <h1>17. Troubleshooting</h1>
+  <table><thead><tr><th>Problem</th><th>Action</th></tr></thead>
+  <tr><td>Initial Setup appears again</td><td>Check its reason: configuration may be missing, the database may be unavailable, or a migration may be needed. Use Database, test the connection and Continue.</td></tr>
+  <tr><td>MySQL connection fails</td><td>Start MySQL/XAMPP. Check host, port, database user and password. The form remains available for correction.</td></tr>
+  <tr><td>Missing libmariadb.dll or another DLL</td><td>Extract the complete ZIP and run its EXE with every DLL beside it.</td></tr>
+  <tr><td>Cannot save config.ini</td><td>Use a writable folder such as Documents or Desktop, rather than launching from inside a ZIP.</td></tr>
+  <tr><td>No active administrator</td><td>Ask the database owner to restore the existing account. Reopening onboarding does not bypass existing accounts.</td></tr>
+  <tr><td>Forgotten password</td><td>Ask an existing Admin to reset it in Users. The demo seed never resets an existing password.</td></tr>
+  <tr><td>Login locked / session expired</td><td>Wait 30 seconds after five failed attempts; sign in again when the session expires.</td></tr>
+  <tr><td>Export buttons are disabled</td><td>Run a report after selecting or changing the filters.</td></tr>
+  <tr><td>Report has no rows</td><td>Check the dates and whether records exist in that period. Resource reports ignore dates.</td></tr>
+  <tr><td>Export does not show new changes</td><td>Run Report again, then export the refreshed snapshot.</td></tr>
   </table>
 </section>
 
