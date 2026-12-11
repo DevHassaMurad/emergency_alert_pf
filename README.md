@@ -16,11 +16,17 @@ If you have a ready-made `MonitorEveryPart` folder (or ZIP), you do **not** need
 
 1. Install **XAMPP** (https://www.apachefriends.org) and click **Start** next to *MySQL* in the XAMPP Control Panel.
    (MySQL Server 8 works too.)
-2. In the `MonitorEveryPart` folder, double-click **`setup.bat`**. It finds MySQL, creates the database
-   and writes `config.ini` with a random `jwt_secret`. For a fresh XAMPP, just press Enter for the password.
-3. Double-click **`MonitorEveryPart.exe`** and create the first admin.
+2. Extract the ZIP and double-click **`MonitorEveryPart.exe`**. On a fresh installation it opens
+   **Database Connection**. Enter your MySQL settings (fresh XAMPP: `127.0.0.1`, `3306`, `root`, empty password).
+3. Click **Test Connection**, then **Create / Update Database** and **Save and Continue**.
+   The app creates missing tables, optionally adds sample data and saves `config.ini` with a random token secret.
+4. Create the first admin, then log in. You can reopen **Database Settings** from the login window.
 
-`setup.bat` also works in the project folder, before or after building.
+Database updates keep existing data. The optional developer `setup.bat` / `database/schema.sql`
+route resets the database when requested; normal users can use the window above instead.
+
+The current build includes the existing database setup work. Reports have partial source code only;
+there is no Reports screen or export interface in this build.
 
 ### Building it yourself, the easy way
 

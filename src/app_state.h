@@ -26,7 +26,8 @@
 #define MODULE_STAFF     6
 #define MODULE_USERS     7
 #define MODULE_LOGS      8
-#define MODULE_COUNT     9
+#define MODULE_REPORTS   9
+#define MODULE_COUNT     10
 
 // Our own message: "please log out now". Posted (not sent) to the main
 // window so the logout happens after the current click has finished.
@@ -59,6 +60,14 @@ struct DashboardData {
     std::vector<AreaNoiseBar> bars;
 };
 
+// The result of the last report run in the Reports module (used by the exports)
+struct ReportResult {
+    std::string title;                 // e.g. "Requests by type"
+    std::string period;                // e.g. "2026-11-11 to 2026-12-11", or "All records"
+    std::vector<std::string> columns;  // column headings
+    std::vector<DbRow> rows;           // one row per line of the report
+};
+
 struct AppState {
     // ----- program -----
     HINSTANCE hInstance = nullptr;
@@ -75,6 +84,7 @@ struct AppState {
     int         failedLoginCount = 0;
 
     // ----- windows -----
+    HWND hSettingsWindow = nullptr;   // Database Connection window (ui_settings.cpp)
     HWND hSetupWindow = nullptr;
     HWND hLoginWindow = nullptr;
     HWND hMainWindow = nullptr;
@@ -110,6 +120,8 @@ struct AppState {
 
     // ----- module state -----
     DashboardData dashboard;
+    ReportResult  report;                 // last report shown in the Reports module
+    COLORREF      settingsStatusColor = 0; // colour of the status text in the Database Connection window
     bool          simulationRunning = false;
 };
 

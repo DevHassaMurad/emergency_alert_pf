@@ -1,6 +1,6 @@
 // app.rc
-// Resource script: the app icon, and the version information shown in the
-// exe's Properties > Details tab.
+// Resource script: the app icon, the built-in database scripts, and the
+// version information shown in the exe's Properties > Details tab.
 // The visual-styles manifest is added by CMake from app.manifest.
 
 #include <winver.h>
@@ -8,6 +8,11 @@
 
 // The logo: shown for the exe in Explorer, in title bars and on the taskbar.
 IDI_APP_ICON ICON "app.ico"
+
+// The database scripts, built into the exe so that the program can create and
+// update its own database (no separate .sql file needs to be shared).
+IDR_MIGRATION_001 RCDATA "../database/migrations/001_create_tables.sql"
+IDR_SAMPLE_DATA   RCDATA "../database/sample_data.sql"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     1,0,0,0

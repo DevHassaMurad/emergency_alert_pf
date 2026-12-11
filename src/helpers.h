@@ -60,6 +60,8 @@ std::string toNarrow(const std::wstring& text);
 // ----- config and files -----
 std::string getExeFolder();
 bool readConfigFile(const std::string& path, AppConfig& config, std::string& errorText);
+bool writeConfigFile(const std::string& path, const AppConfig& config);
+bool fileExists(const std::string& path);
 
 // ----- simple text checks -----
 std::string trimText(const std::string& text);

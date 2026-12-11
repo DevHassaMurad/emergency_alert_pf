@@ -91,6 +91,35 @@ bool readConfigFile(const std::string& path, AppConfig& config, std::string& err
     return true;
 }
 
+
+// Writes config.ini (used by the Database Connection window).
+// path: full file path, config: the values to save. Returns true on success.
+// The file holds the database password and the JWT secret, so it is never
+// shown in the app, never logged and never committed to git.
+bool writeConfigFile(const std::string& path, const AppConfig& config) {
+    // std::ios::trunc: replace the old file completely
+    std::ofstream file(toWide(path).c_str(), std::ios::out | std::ios::trunc);
+    if (!file.is_open()) {
+        return false;
+    }
+    file << "# MonitorEveryPart settings - written by the Database Connection window.\n"
+         << "# Keep this file private: it contains your database password.\n\n"
+         << "db_host=" << config.dbHost << "\n"
+         << "db_port=" << config.dbPort << "\n"
+         << "db_user=" << config.dbUser << "\n"
+         << "db_password=" << config.dbPassword << "\n"
+         << "db_name=" << config.dbName << "\n\n"
+         << "# Secret key that signs login tokens (JWT). Created automatically.\n"
+         << "jwt_secret=" << config.jwtSecret << "\n"
+         << "token_minutes=" << config.tokenMinutes << "\n";
+    return file.good();
+}
+
+// Returns true when a file exists. path: full file path.
+bool fileExists(const std::string& path) {
+    DWORD attributes = GetFileAttributesW(toWide(path).c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
 // Removes spaces, tabs and line breaks from both ends of the text. Returns the trimmed text.
 std::string trimText(const std::string& text) {
     const char* spaces = " \t\r\n";

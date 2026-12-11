@@ -14,6 +14,7 @@
 #define IDC_LOGIN_PASSWORD 202
 #define IDC_LOGIN_STATUS   203
 #define IDC_LOGIN_SUBTITLE 204
+#define IDC_LOGIN_SETTINGS 205
 #define IDC_LOGIN_BUTTON   IDOK   // IDOK so that pressing Enter clicks Login
 
 #define LOGIN_LOCK_TIMER_ID 1
@@ -36,8 +37,10 @@ static void buildLoginControls(HWND window) {
     makeEdit(window, IDC_LOGIN_PASSWORD, 40, 194, 340, 28, ES_PASSWORD);  // ES_PASSWORD shows dots
 
     makeButton(window, IDC_LOGIN_BUTTON, "Login", 40, 244, 340, 34);
-    HWND status = makeLabel(window, "", 40, 290, 340, 40);
+    HWND status = makeLabel(window, "", 40, 286, 340, 24);
     SetWindowLongPtrW(status, GWLP_ID, IDC_LOGIN_STATUS);
+    // Opens the Database Connection window (to connect to another MySQL / XAMPP)
+    makeButton(window, IDC_LOGIN_SETTINGS, "Database Settings", 220, 314, 160, 30);
 }
 
 // Handles a click on Login (or Enter). window: the login window.
@@ -88,6 +91,12 @@ static LRESULT CALLBACK loginWindowProc(HWND window, UINT message, WPARAM wParam
         // LOWORD(wParam) is the id of the control that was clicked.
         if (LOWORD(wParam) == IDC_LOGIN_BUTTON) {
             handleLoginClick(window);
+            return 0;
+        }
+        if (LOWORD(wParam) == IDC_LOGIN_SETTINGS) {
+            // Hide the login window while the settings are open; it comes back afterwards.
+            ShowWindow(window, SW_HIDE);
+            showSettingsWindow("");
             return 0;
         }
         break;

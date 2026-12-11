@@ -45,6 +45,9 @@ bool Database::connect(const std::string& host, int port, const std::string& use
     }
     // utf8mb4 = full Unicode, so names with any characters are stored correctly.
     mysql_options(connection, MYSQL_SET_CHARSET_NAME, "utf8mb4");
+    // Give up after 5 seconds when the server cannot be reached (wrong address, MySQL stopped).
+    unsigned int timeoutSeconds = 5;
+    mysql_options(connection, MYSQL_OPT_CONNECT_TIMEOUT, &timeoutSeconds);
 #ifdef LIBMARIADB
     // The MariaDB client (MinGW build) refuses servers without an SSL certificate,
     // such as XAMPP. This makes it behave like the MySQL client: use encryption
@@ -52,8 +55,10 @@ bool Database::connect(const std::string& host, int port, const std::string& use
     my_bool verifyCertificate = 0;
     mysql_options(connection, MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &verifyCertificate);
 #endif
+    // An empty database name connects to the server only (used to create the database).
+    const char* database = databaseName.empty() ? nullptr : databaseName.c_str();
     MYSQL* result = mysql_real_connect(connection, host.c_str(), user.c_str(), password.c_str(),
-                                       databaseName.c_str(), (unsigned int)port, nullptr, 0);
+                                       database, (unsigned int)port, nullptr, 0);
     if (result == nullptr) {
         lastErrorCode = mysql_errno(connection);
         lastError = mysql_error(connection);
@@ -224,29 +229,38 @@ bool Database::queryValue(const std::string& sql, const std::vector<std::string>
     return true;
 }
 
-// Runs a fixed SQL command that has no user input (used for transactions).
+// Runs SQL that contains NO user input: transaction commands and the
+// statements of our own migration files (built into the exe).
+// mysql_real_query sends the text as it is, without "?" placeholders, so it
+// must never be used with text the user typed (that would allow SQL injection).
 // Returns true on success.
-bool Database::runSimpleCommand(const char* sql) {
-    if (connection == nullptr || mysql_query(connection, sql) != 0) {
+bool Database::runStatement(const std::string& sql) {
+    if (connection == nullptr || mysql_real_query(connection, sql.c_str(), (unsigned long)sql.size()) != 0) {
         rememberStatementError(nullptr, sql);
         return false;
+    }
+    // A statement may still produce a result (it should not); free it so the
+    // connection is ready for the next command.
+    MYSQL_RES* unused = mysql_store_result(connection);
+    if (unused != nullptr) {
+        mysql_free_result(unused);
     }
     return true;
 }
 
 // Starts a transaction: the following changes only become permanent on commit().
 bool Database::beginTransaction() {
-    return runSimpleCommand("START TRANSACTION");
+    return runStatement("START TRANSACTION");
 }
 
 // Makes all changes since beginTransaction() permanent.
 bool Database::commit() {
-    return runSimpleCommand("COMMIT");
+    return runStatement("COMMIT");
 }
 
 // Cancels all changes since beginTransaction().
 bool Database::rollback() {
-    return runSimpleCommand("ROLLBACK");
+    return runStatement("ROLLBACK");
 }
 
 // Returns the AUTO_INCREMENT id created by the last successful INSERT.
@@ -262,6 +276,26 @@ long long Database::getAffectedRows() const {
 // Returns the MySQL error number of the last failure (1062 = duplicate value).
 unsigned int Database::getLastErrorCode() const {
     return lastErrorCode;
+}
+
+// Returns MySQL's text for the last error, e.g. "Access denied for user 'root'".
+std::string Database::getLastErrorText() const {
+    // lastError may end with " | SQL: ..." (for the debugger); the user only needs MySQL's message.
+    size_t sqlPart = lastError.find(" | SQL:");
+    return sqlPart == std::string::npos ? lastError : lastError.substr(0, sqlPart);
+}
+
+// Returns the server's version text, or "" when not connected.
+std::string Database::getServerVersion() const {
+    if (connection == nullptr) {
+        return "";
+    }
+    return mysql_get_server_info(connection);
+}
+
+// Returns true while a connection is open.
+bool Database::isConnected() const {
+    return connection != nullptr;
 }
 
 // Shows a friendly message to the user and writes the technical error

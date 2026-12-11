@@ -1,8 +1,11 @@
 // =====================================================================
 // main.cpp
 // Program entry point (wWinMain = WinMain for Unicode programs).
-//   1. Read config.ini and check the JWT secret.
-//   2. Connect to MySQL.
+//   1. Read config.ini (next to the exe).
+//   2. Connect to MySQL and check that the database is up to date.
+//      If anything is missing, open the Database Connection window
+//      (ui_settings.cpp) instead of stopping, so a new user can set up
+//      everything from inside the app.
 //   3. Show "Create First Admin" (empty users table) or the login window.
 //   4. Run the message loop until the program quits.
 // =====================================================================
@@ -17,36 +20,67 @@
 // The single shared AppState object (declared "extern" in app_state.h).
 AppState appState;
 
-// Reads config.ini from the exe folder and checks the JWT secret.
-// Returns true when the settings can be used.
-static bool loadSettings() {
-    std::string errorText;
+// Reads config.ini from the exe folder into appState.config.
+// problem: receives the reason when the settings cannot be used yet.
+// Returns true when the settings look complete.
+static bool loadSettings(std::string& problem) {
     std::string path = getExeFolder() + "\\config.ini";
+    if (!fileExists(path)) {
+        problem = "Welcome! Enter the details of your MySQL or XAMPP database,\n"
+                  "then click Create / Update Database and Save and Continue.";
+        return false;
+    }
+    std::string errorText;
     if (!readConfigFile(path, appState.config, errorText)) {
-        showError(nullptr, errorText);
+        problem = errorText;
         return false;
     }
     // A short secret could be guessed, which would let someone forge tokens.
     if (appState.config.jwtSecret.size() < 32) {
-        showError(nullptr, "jwt_secret in config.ini is missing or shorter than 32 characters.\n"
-                           "Please put a long random secret in config.ini.");
+        problem = "config.ini has no valid jwt_secret.\nClick Save and Continue to create a new one.";
         return false;
     }
     return true;
 }
 
-// Connects to MySQL with the settings from config.ini.
-// Returns true when connected.
-static bool connectToDatabase() {
-    AppConfig& config = appState.config;
-    if (!appState.db.connect(config.dbHost, config.dbPort, config.dbUser, config.dbPassword, config.dbName)) {
-        appState.db.reportError(nullptr,
-            "Could not connect to the MySQL database.\n\n"
-            "Please check that the MySQL server is running and that\n"
-            "db_host, db_port, db_user, db_password and db_name in config.ini are correct.");
+// Opens "Create First Admin" when there are no users yet, otherwise the login window.
+// Returns false (after a message) when the users table cannot be read.
+bool showStartWindow() {
+    int userCount = countUsers(appState);
+    if (userCount < 0) {
+        appState.db.reportError(nullptr, "Could not read the users table.");
         return false;
     }
+    if (userCount == 0) {
+        showSetupWindow();   // first run: no users yet
+    } else {
+        showLoginWindow();
+    }
     return true;
+}
+
+// Decides which window to show first: the Database Connection window when
+// something is not ready yet, otherwise setup or login.
+static void openFirstWindow() {
+    std::string problem;
+    if (!loadSettings(problem)) {
+        showSettingsWindow(problem);
+        return;
+    }
+    AppConfig& config = appState.config;
+    if (!appState.db.connect(config.dbHost, config.dbPort, config.dbUser, config.dbPassword, config.dbName)) {
+        showSettingsWindow("Could not connect to the database. MySQL says:\n" + appState.db.getLastErrorText());
+        return;
+    }
+    int version = 0;
+    if (!getDatabaseVersion(appState.db, version) || version < getLatestDatabaseVersion()) {
+        showSettingsWindow("The database must be created or updated for this version of the app.\n"
+                           "Click Create / Update Database (your data is kept).");
+        return;
+    }
+    if (!showStartWindow()) {
+        showSettingsWindow("The users table could not be read. Check the database settings.");
+    }
 }
 
 // Windows calls wWinMain when the program starts.
@@ -64,22 +98,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
     // Seed the random numbers used by the noise simulation.
     srand((unsigned int)time(nullptr));
 
-    if (!loadSettings() || !connectToDatabase()) {
-        return 1;
-    }
     createFontsAndBrushes();
-
-    int userCount = countUsers(appState);
-    if (userCount < 0) {
-        appState.db.reportError(nullptr, "Could not read the users table. Did you run database\\schema.sql?");
-        deleteFontsAndBrushes();
-        return 1;
-    }
-    if (userCount == 0) {
-        showSetupWindow();   // first run: no users yet
-    } else {
-        showLoginWindow();
-    }
+    openFirstWindow();
 
     // The message loop: take each message (click, key, timer...) from the
     // queue and hand it to the right window procedure.

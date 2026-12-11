@@ -46,6 +46,10 @@ public:
     // Runs a SELECT that returns one value (for example COUNT(*)).
     bool queryValue(const std::string& sql, const std::vector<std::string>& params, std::string& value);
 
+    // Runs SQL that contains NO user input, e.g. a statement from our own
+    // migration files (CREATE TABLE ...). Returns true on success.
+    bool runStatement(const std::string& sql);
+
     bool beginTransaction();
     bool commit();
     bool rollback();
@@ -53,6 +57,9 @@ public:
     long long getLastInsertId() const;
     long long getAffectedRows() const;
     unsigned int getLastErrorCode() const;
+    std::string getLastErrorText() const;   // MySQL's own error text (never contains passwords)
+    std::string getServerVersion() const;   // e.g. "10.4.32-MariaDB"
+    bool isConnected() const;
 
     // Shows a friendly message box and writes the technical error to the debugger output.
     void reportError(HWND owner, const std::string& friendlyText) const;
@@ -67,5 +74,4 @@ private:
     MYSQL_STMT* prepareStatement(const std::string& sql, const std::vector<std::string>& params,
                                  std::vector<MYSQL_BIND>& binds, std::vector<unsigned long>& lengths);
     void rememberStatementError(MYSQL_STMT* statement, const std::string& sql);
-    bool runSimpleCommand(const char* sql);
 };

@@ -95,9 +95,12 @@ static LRESULT CALLBACK setupWindowProc(HWND window, UINT message, WPARAM wParam
         return 0;
     case WM_DESTROY:
         appState.hSetupWindow = nullptr;
-        // If the user closed setup without creating an admin, quit the program.
+        // If the user closed setup without creating an admin, quit the program,
+        // or show the (hidden) login window again if it exists.
         if (appState.hLoginWindow == nullptr) {
             PostQuitMessage(0);
+        } else {
+            ShowWindow(appState.hLoginWindow, SW_SHOW);
         }
         return 0;
     }

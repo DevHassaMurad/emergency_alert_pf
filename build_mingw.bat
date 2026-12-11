@@ -48,7 +48,7 @@ if errorlevel 1 goto failed
 
 echo.
 echo [2/3] Compiling...
-cmake --build build-mingw
+cmake --build build-mingw --parallel 2
 if errorlevel 1 goto failed
 
 echo.
@@ -64,11 +64,14 @@ copy /y setup.bat dist\MonitorEveryPart\ >nul
 if exist docs\MonitorEveryPart_User_Manual.pdf copy /y docs\MonitorEveryPart_User_Manual.pdf dist\MonitorEveryPart\ >nul
 if not exist dist\MonitorEveryPart\database mkdir dist\MonitorEveryPart\database
 copy /y database\schema.sql dist\MonitorEveryPart\database\ >nul
+copy /y database\sample_data.sql dist\MonitorEveryPart\database\ >nul
+if not exist dist\MonitorEveryPart\database\migrations mkdir dist\MonitorEveryPart\database\migrations
+copy /y database\migrations\*.sql dist\MonitorEveryPart\database\migrations\ >nul
 if exist config.ini copy /y config.ini dist\MonitorEveryPart\ >nul
 
 echo.
 echo Done! Run dist\MonitorEveryPart\MonitorEveryPart.exe
-echo (First time: double-click dist\MonitorEveryPart\setup.bat to create the database and config.ini.)
+echo (First time: the app opens Database Connection to create the database and config.ini.)
 exit /b 0
 
 :failed

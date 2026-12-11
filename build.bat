@@ -33,12 +33,15 @@ copy /y setup.bat dist\MonitorEveryPart\ >nul
 if exist docs\MonitorEveryPart_User_Manual.pdf copy /y docs\MonitorEveryPart_User_Manual.pdf dist\MonitorEveryPart\ >nul
 if not exist dist\MonitorEveryPart\database mkdir dist\MonitorEveryPart\database
 copy /y database\schema.sql dist\MonitorEveryPart\database\ >nul
+copy /y database\sample_data.sql dist\MonitorEveryPart\database\ >nul
+if not exist dist\MonitorEveryPart\database\migrations mkdir dist\MonitorEveryPart\database\migrations
+copy /y database\migrations\*.sql dist\MonitorEveryPart\database\migrations\ >nul
 rem Copy your local config.ini too, if you have one (it is never committed)
 if exist config.ini copy /y config.ini dist\MonitorEveryPart\ >nul
 
 echo.
 echo Done! Run dist\MonitorEveryPart\MonitorEveryPart.exe
-echo (Make sure dist\MonitorEveryPart\config.ini exists - copy it from config.ini.example.)
+echo (First time: the app opens Database Connection to create the database and config.ini.)
 exit /b 0
 
 :failed

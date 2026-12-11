@@ -16,8 +16,10 @@ set(APP_SOURCES
     src/helpers.cpp
     src/helpers_controls.cpp
     src/database.cpp
+    src/database_setup.cpp
     src/auth.cpp
     src/ui_setup.cpp
+    src/ui_settings.cpp
     src/ui_login.cpp
     src/ui_main.cpp
     src/ui_toast.cpp
@@ -33,6 +35,7 @@ set(APP_SOURCES
     src/module_staff.cpp
     src/module_users.cpp
     src/module_logs.cpp
+    src/reports_data.cpp
     resources/app.rc
 )
 

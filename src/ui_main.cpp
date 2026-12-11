@@ -85,7 +85,8 @@ static void buildMainControls(HWND window) {
         HWND button = CreateWindowExW(0, L"BUTTON", toWide(getModuleName(i)).c_str(),
                                       WS_CHILD | BS_OWNERDRAW, 0, 0, 10, 10, window,
                                       (HMENU)(INT_PTR)(IDC_SIDEBAR_FIRST + i), appState.hInstance, nullptr);
-        bool visible = (i != MODULE_USERS) || isAdmin;  // Users module is Admin only
+        // Unfinished modules have no label or panel yet, so keep them hidden.
+        bool visible = !getModuleName(i).empty() && ((i != MODULE_USERS) || isAdmin);
         ShowWindow(button, visible ? SW_SHOW : SW_HIDE);
     }
 
