@@ -1,8 +1,13 @@
 // app.rc
-// Resource script: version information shown in the exe's Properties > Details tab.
+// Resource script: the app icon, and the version information shown in the
+// exe's Properties > Details tab.
 // The visual-styles manifest is added by CMake from app.manifest.
 
 #include <winver.h>
+#include "resource.h"
+
+// The logo: shown for the exe in Explorer, in title bars and on the taskbar.
+IDI_APP_ICON ICON "app.ico"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     1,0,0,0

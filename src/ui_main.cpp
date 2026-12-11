@@ -177,15 +177,12 @@ static void paintMainWindow(HWND window) {
     FillRect(hdc, &sidebarLine, border);
     DeleteObject(border);
 
-    // Red square "logo" and the app name
-    RECT logo = {24, 20, 44, 40};
-    HBRUSH red = CreateSolidBrush(COLOR_RED);
-    FillRect(hdc, &logo, red);
-    DeleteObject(red);
+    // The logo (32 x 32 icon from the exe) and the app name
+    DrawIconEx(hdc, 22, 14, appState.iconLarge, 32, 32, 0, nullptr, DI_NORMAL);
     SetBkMode(hdc, TRANSPARENT);
     SetTextColor(hdc, COLOR_TEXT);
     HGDIOBJ oldFont = SelectObject(hdc, appState.fontTitle);
-    TextOutW(hdc, 56, 13, L"MonitorEveryPart", 16);
+    TextOutW(hdc, 64, 13, L"MonitorEveryPart", 16);
     SelectObject(hdc, oldFont);
     EndPaint(window, &paint);
 }
@@ -220,12 +217,20 @@ static LRESULT CALLBACK mainWindowProc(HWND window, UINT message, WPARAM wParam,
             setFieldText(window, IDC_MAIN_CLOCK, currentClockText());
         }
         return 0;
-    case WM_DRAWITEM:
-        drawSidebarButton((const DRAWITEMSTRUCT*)lParam);
+    case WM_DRAWITEM: {
+        // Sidebar buttons have their own look; other buttons (Logout) use the modern button.
+        const DRAWITEMSTRUCT* item = (const DRAWITEMSTRUCT*)lParam;
+        int id = (int)item->CtlID;
+        if (id >= IDC_SIDEBAR_FIRST && id < IDC_SIDEBAR_FIRST + MODULE_COUNT) {
+            drawSidebarButton(item);
+        } else {
+            drawModernButton(item);
+        }
         return TRUE;
+    }
     case WM_CTLCOLORSTATIC: {
         HDC hdc = (HDC)wParam;
-        SetBkColor(hdc, COLOR_BACKGROUND);
+        SetBkColor(hdc, COLOR_WHITE_BG);
         SetTextColor(hdc, GetDlgCtrlID((HWND)lParam) == IDC_MAIN_CLOCK ? COLOR_MUTED : COLOR_TEXT);
         return (LRESULT)appState.brushBackground;
     }
@@ -269,7 +274,8 @@ void createMainWindow() {
         windowClass.lpfnWndProc = mainWindowProc;
         windowClass.hInstance = appState.hInstance;
         windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-        windowClass.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+        windowClass.hIcon = appState.iconLarge;    // our logo in the title bar and Alt+Tab
+        windowClass.hIconSm = appState.iconSmall;
         windowClass.hbrBackground = appState.brushBackground;
         windowClass.lpszClassName = L"MEPMainWindow";
         RegisterClassExW(&windowClass);

@@ -1,0 +1,483 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MonitorEveryPart - Technical Documentation</title>
+<link rel="stylesheet" href="doc.css">
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<div class="cover">
+  <div class="brand"><img class="wordmark" src="../logo/MonitorEveryPart_wordmark.png" alt="MonitorEveryPart"></div>
+  <div>
+    <h1>Technical Documentation</h1>
+    <p class="subtitle">How the program is built, how it works inside, and how to build and deploy it</p>
+    <div class="bar"></div>
+    <img src="screens/dispatch.png" alt="Requests and dispatch">
+  </div>
+  <div class="meta">Version 1.0 &nbsp;·&nbsp; C++17 · Win32 API · MySQL / MariaDB · JWT HS256 · OpenSSL &nbsp;·&nbsp; First-semester university project</div>
+</div>
+
+<!-- ============================= CONTENTS ============================ -->
+<div class="toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><a href="#overview">Overview and technology choices</a></li>
+    <li><a href="#arch">Architecture</a></li>
+    <li><a href="#files">Source files</a></li>
+    <li><a href="#startup">Start-up sequence</a></li>
+    <li><a href="#win32">How the Windows UI works</a></li>
+    <li><a href="#db">Database design</a></li>
+    <li><a href="#dbcode">Talking to the database: the Database class</a></li>
+    <li><a href="#security">Security: passwords, login, JWT and roles</a></li>
+    <li><a href="#logic">Business logic: requests, dispatch and noise</a></li>
+    <li><a href="#build">Building, packaging and deployment</a></li>
+    <li><a href="#test">Manual test plan</a></li>
+    <li><a href="#viva">Viva questions and answers</a></li>
+  </ol>
+</div>
+
+<!-- =============================== 1 ================================= -->
+<section id="overview">
+  <h1>1. Overview and technology choices</h1>
+  <p>MonitorEveryPart is a single Windows desktop program (<code>MonitorEveryPart.exe</code>) that talks directly to a MySQL-compatible database server. There is no web server and no middle layer: the program sends SQL to the database through the MySQL C client library.</p>
+  <table>
+    <tr><th style="width:22%">Part</th><th style="width:34%">Choice</th><th>Why</th></tr>
+    <tr><td>Language</td><td>C++17</td><td>Course language. Only structs, functions and one class (<code>Database</code>) are used.</td></tr>
+    <tr><td>User interface</td><td>Plain Win32 API + Common Controls v6</td><td>Built into Windows: no UI framework to install. Shows how Windows programs really work (messages, window procedures).</td></tr>
+    <tr><td>Database</td><td>MySQL 8 or MariaDB 10.4+ through the C API (<code>mysql_stmt_*</code>)</td><td>Shared data for several workstations; prepared statements give protection against SQL injection.</td></tr>
+    <tr><td>Login tokens</td><td>JWT, HS256, header-only <code>jwt-cpp</code></td><td>A signed token holds the user's id and role; tampering is detected.</td></tr>
+    <tr><td>Passwords</td><td>SHA-256 with a random 16-byte salt (OpenSSL)</td><td>Passwords are never stored in readable form.</td></tr>
+    <tr><td>Build</td><td>CMake. Easy route: GCC from MSYS2 (<code>build_mingw.bat</code>). Original route: Visual Studio + vcpkg (<code>build.bat</code>)</td><td>One command produces the exe plus all DLLs. The same source code builds with both compilers.</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 2 ================================= -->
+<section id="arch" class="chapter">
+  <h1>2. Architecture</h1>
+  <p>The program is organised in three layers. The <b>UI layer</b> (windows and module panels) never builds SQL from user text; it calls the <b>service layer</b> (<code>auth.cpp</code>, <code>noise_logic.cpp</code>, dispatch functions), which uses the <b>data layer</b> (<code>Database</code> class) to run prepared statements.</p>
+<pre class="diagram">
+                         +-------------------+
+                         |     main.cpp      |  wWinMain: read config.ini, connect to MySQL,
+                         |  (message loop)   |  choose Setup or Login, run the message loop
+                         +---------+---------+
+                                   |
+            +----------------------+----------------------+
+            |                      |                      |
+   +--------v--------+    +--------v--------+    +--------v---------+
+   |  ui_setup.cpp   |    |  ui_login.cpp   |    |   ui_main.cpp    |
+   | Create 1st Admin|---&gt;|  Login window   |---&gt;| header + sidebar |
+   +-----------------+    +-----------------+    | + module panels  |
+                                                 +--------+---------+
+                                                          | switchModule()
+   +-----------+-----------+----------+---------+---------+---------+---------+-------------+
+   |           |           |          |         |         |         |         |             |
+dashboard  requests      noise      areas    sensors    units     staff    users       logs
+(+ _draw) (+ _dispatch) (+ noise_logic)
+   |           |           |          |         |         |         |         |             |
+   +-----------+-----------+----------+----+----+---------+---------+---------+-------------+
+                                           |
+                 +-------------------------+-------------------------+
+                 |                                                   |
+         +-------v--------+                                  +-------v--------+
+         |    auth.cpp    |  requireRole(), JWT, hashing,    |  database.cpp  |  Database class:
+         |                |  logActivity() ----------------&gt; |                |  prepared statements,
+         +----------------+                                  +-------+--------+  transactions
+                                                                     |
+                                                              +------v------+
+                                                              | MySQL 8 /   |
+                                                              | MariaDB     |
+                                                              +-------------+
+
+  helpers.cpp / helpers_controls.cpp: string conversion, config reader, fonts, colours, control helpers
+  app_state.h: the ONE AppState struct shared by everybody
+</pre>
+
+  <h2>2.1 The single AppState</h2>
+  <p>Window procedures are called by Windows with fixed parameters, so shared data must be reachable from them. All of it lives in <b>one</b> global struct, <code>appState</code>, which makes it obvious what is shared:</p>
+  <table>
+    <tr><th style="width:24%">Group</th><th>Fields</th></tr>
+    <tr><td>Program</td><td><code>hInstance</code>, <code>config</code> (values from config.ini), <code>db</code> (the Database object)</td></tr>
+    <tr><td>Session</td><td><code>token</code> (JWT, memory only), <code>userId</code>, <code>fullName</code>, <code>username</code>, <code>role</code>, <code>sessionExpired</code>, <code>failedLoginCount</code></td></tr>
+    <tr><td>Windows</td><td><code>hSetupWindow</code>, <code>hLoginWindow</code>, <code>hMainWindow</code>, <code>hDispatchWindow</code>, <code>panels[]</code>, <code>activeModule</code></td></tr>
+    <tr><td>Dispatch</td><td><code>dispatchRequestId</code>, <code>dispatchRequestNo</code>, <code>dispatchRequestType</code></td></tr>
+    <tr><td>Drawing</td><td>fonts (<code>fontBody</code>, <code>fontTitle</code>, …) and brushes, created once</td></tr>
+    <tr><td>Modules</td><td><code>dashboard</code> data, <code>simulationRunning</code></td></tr>
+  </table>
+</section>
+
+<!-- =============================== 3 ================================= -->
+<section id="files" class="chapter">
+  <h1>3. Source files</h1>
+  <p>About 5,300 lines in 26 files. Every file starts with a header comment; every function has a comment saying what it does, its parameters and what it returns. Files stay under ~400 lines and functions under ~60 lines.</p>
+  <table>
+    <tr><th style="width:34%">File</th><th>Responsibility</th></tr>
+    <tr><td><code>main.cpp</code></td><td><code>wWinMain</code>, start-up checks, the message loop</td></tr>
+    <tr><td><code>app_state.h</code></td><td>The <code>AppState</code> struct, <code>AppConfig</code>, module numbers</td></tr>
+    <tr><td><code>helpers.h/.cpp</code></td><td><code>toWide</code>/<code>toNarrow</code>, config.ini reader, message boxes, dates, colours, fonts</td></tr>
+    <tr><td><code>helpers_controls.cpp</code></td><td>Create and read controls: labels, edits, combo boxes, ListViews, date pickers</td></tr>
+    <tr><td><code>database.h/.cpp</code></td><td>The <code>Database</code> class (the only class)</td></tr>
+    <tr><td><code>auth.h/.cpp</code></td><td>Salt + SHA-256, login, JWT create / verify, <code>requireRole</code>, <code>logActivity</code></td></tr>
+    <tr><td><code>ui_setup.cpp</code></td><td>"Create First Admin" window</td></tr>
+    <tr><td><code>ui_login.cpp</code></td><td>Login window with the 5-attempt / 30-second lock</td></tr>
+    <tr><td><code>ui_main.cpp</code></td><td>Main window: header, clock, owner-drawn sidebar, panel switching, logout</td></tr>
+    <tr><td><code>ui_toast.cpp</code></td><td>Toast messages: small pop-ups that fade in and out (section 5.7)</td></tr>
+    <tr><td><code>modules.h</code></td><td>Declarations of every module's functions</td></tr>
+    <tr><td><code>module_dashboard.cpp</code> / <code>_draw.cpp</code></td><td>KPI queries, 10-second refresh / GDI drawing of cards and the bar chart</td></tr>
+    <tr><td><code>module_requests.cpp</code> / <code>_dispatch.cpp</code></td><td>Request form, list, filter, search / dispatch window and status changes in transactions</td></tr>
+    <tr><td><code>module_noise.cpp</code> / <code>noise_logic.cpp</code></td><td>Noise panel and timer / limit check, violations, auto-requests, random readings</td></tr>
+    <tr><td><code>module_areas.cpp</code>, <code>_sensors</code>, <code>_units</code>, <code>_staff</code></td><td>CRUD panels with validation</td></tr>
+    <tr><td><code>module_users.cpp</code></td><td>User management (Admin only)</td></tr>
+    <tr><td><code>module_logs.cpp</code></td><td>Activity log viewer</td></tr>
+    <tr><td><code>resources/app.rc</code>, <code>resource.h</code>, <code>app.manifest</code>, <code>manifest.rc</code></td><td>The app icon and version information; the manifest loads Common Controls v6 so controls get the modern Windows look (<code>manifest.rc</code> embeds it for the GCC build)</td></tr>
+    <tr><td><code>resources/app.ico</code>, <code>make_logo.ps1</code></td><td>The logo. The PowerShell script draws it and writes the icon (16–256 px) and the PNGs in <code>docs/logo/</code></td></tr>
+    <tr><td><code>database/schema.sql</code></td><td>Creates all tables and sample data (no user accounts)</td></tr>
+  </table>
+  <p><b>Control ID ranges:</b> each module has its own range so IDs never clash: Dashboard 1000s, Requests 2000s, Units 3000s, Staff 4000s, Areas 5000s, Sensors 6000s, Noise 7000s, Users 8000s, Logs 9000s.</p>
+</section>
+
+<!-- =============================== 4 ================================= -->
+<section id="startup" class="chapter">
+  <h1>4. Start-up sequence</h1>
+  <ol class="steps">
+    <li><b>Read config.ini</b> from the exe folder (<code>getExeFolder()</code> + <code>readConfigFile()</code>). Lines starting with <code>#</code> or <code>;</code> are comments. If <code>jwt_secret</code> is shorter than 32 characters the program shows an error and exits: a short key would make tokens easy to forge.</li>
+    <li><b>Initialise Common Controls</b> (ListView, date picker) and create fonts and brushes once.</li>
+    <li><b>Connect to MySQL</b> with <code>appState.db.connect(...)</code>. On failure a friendly message names the config.ini keys to check.</li>
+    <li><b>Count users.</b> If the <code>users</code> table is empty the <i>Create First Admin</i> window opens; otherwise the <i>Login</i> window. There are no default accounts, ever.</li>
+    <li><b>Message loop</b> runs until <code>PostQuitMessage</code>.</li>
+    <li>After a successful login the login window hides, <code>createMainWindow()</code> builds the header, sidebar and <b>all nine panels</b> (hidden), and <code>switchModule()</code> shows the Dashboard.</li>
+    <li><b>Logout</b> (or an expired token) calls <code>clearSession()</code>, destroys the main window and shows the login window again.</li>
+  </ol>
+</section>
+
+<!-- =============================== 5 ================================= -->
+<section id="win32" class="chapter">
+  <h1>5. How the Windows UI works</h1>
+  <h2>5.1 The message loop</h2>
+  <p>A Windows program does not run top to bottom. Windows puts every event (click, key, timer tick, "please repaint") in a queue as a <b>message</b>; the loop takes them out one by one and hands each to the <b>window procedure</b> (WndProc) of its window:</p>
+<pre><code>while (GetMessageW(&amp;message, nullptr, 0, 0) &gt; 0) {
+    TranslateMessage(&amp;message);   // turns key presses into WM_CHAR
+    DispatchMessageW(&amp;message);   // calls the WndProc of the target window
+}</code></pre>
+
+  <h2>5.2 Panels and module switching</h2>
+  <p>Each module is a <b>child window</b> ("panel") of the main window with its own WndProc. All panels are created at start and placed in the content area. <code>switchModule()</code> checks the role, hides the current panel with <code>ShowWindow(SW_HIDE)</code>, shows the new one and asks it to reload its data.</p>
+
+  <h2>5.3 Button clicks: WM_COMMAND</h2>
+<pre><code>case WM_COMMAND:
+    switch (LOWORD(wParam)) {          // low word = control ID
+    case IDC_UNITS_SAVE: saveUnit(panel); break;
+    case IDC_UNITS_DELETE: deleteUnit(panel); break;
+    }</code></pre>
+  <p>The high word, <code>HIWORD(wParam)</code>, says what happened, for example <code>CBN_SELCHANGE</code> when a drop-down selection changes.</p>
+
+  <h2>5.4 Lists: ListView in report mode</h2>
+  <ol>
+    <li><code>makeListView()</code> creates a <code>WC_LISTVIEW</code> with <code>LVS_REPORT</code>, full-row select and grid lines.</li>
+    <li><code>addListColumn()</code> adds the headers; <code>addListRow()</code> adds a row and stores the <b>database id</b> in the row's hidden <code>lParam</code>.</li>
+    <li>A click sends <code>WM_NOTIFY</code> / <code>LVN_ITEMCHANGED</code>; the panel reads the cells with <code>getListCell()</code> and fills the form. <code>getSelectedId()</code> returns the hidden id for Update and Delete.</li>
+    <li>Violation rows in the Noise Monitor are coloured through <code>NM_CUSTOMDRAW</code>, which lets the program choose the background colour of each row before it is drawn.</li>
+  </ol>
+
+  <h2>5.5 The white theme</h2>
+  <p>By default static text, edits and buttons paint a grey background. Each panel handles <code>WM_CTLCOLORSTATIC</code>, <code>WM_CTLCOLOREDIT</code> and <code>WM_CTLCOLORBTN</code> and returns the white brush, and <code>WM_ERASEBKGND</code> fills the panel white. The sidebar buttons and all other buttons are <b>owner-drawn</b> (<code>WM_DRAWITEM</code>, see 5.6). All colours are constants in <code>helpers.h</code>:</p>
+  <table>
+    <tr><th>Background</th><th>Sidebar</th><th>Border</th><th>Text</th><th>Muted</th><th>Red</th><th>Green</th><th>Amber</th><th>Blue</th></tr>
+    <tr><td>#FFFFFF</td><td>#F4F6F8</td><td>#E2E6EA</td><td>#1F2933</td><td>#6B7680</td><td>#D93025</td><td>#1E8E3E</td><td>#E37400</td><td>#1A73E8</td></tr>
+  </table>
+
+  <h2>5.6 Modern buttons (owner-draw)</h2>
+  <p><code>makeButton()</code> creates every button with <code>BS_OWNERDRAW</code>. Windows then does not paint the button itself: it sends <code>WM_DRAWITEM</code> to the parent window with a <code>DRAWITEMSTRUCT</code> (the button handle, its rectangle, a device context and its state). Every window passes unhandled messages to <code>handlePanelDefault()</code>, which calls <code>drawModernButton()</code>. That function:</p>
+  <ol>
+    <li>picks a style from the caption: <b>primary</b> (blue: Create, Save, Login, Dispatch, Start), <b>danger</b> (red outline: Delete, False Alarm, Stop) or <b>normal</b>;</li>
+    <li>reads the state bits: <code>ODS_SELECTED</code> (pressed, darker), <code>ODS_DISABLED</code> (grey), <code>ODS_FOCUS</code> (keyboard focus, 2-pixel border);</li>
+    <li>draws a rounded rectangle with <code>RoundRect</code> and the caption with <code>DrawTextW</code>.</li>
+  </ol>
+  <p>Clicks still arrive as normal <code>WM_COMMAND</code> messages, so no module code had to change.</p>
+
+  <h2>5.7 Toast messages</h2>
+  <figure class="small"><img src="screens/toast.png" alt="Toast"><figcaption>A success toast</figcaption></figure>
+  <p><code>showInfo()</code> is used for every success message ("Unit saved."). Inside the main window it now calls <code>showToast(kind, title, text)</code> from <code>ui_toast.cpp</code> instead of a message box. Before login (no main window) it still shows a message box. Errors and Yes/No questions stay message boxes, because the user must answer them.</p>
+  <table>
+    <tr><th style="width:30%">Technique</th><th>Why</th></tr>
+    <tr><td><code>WS_POPUP</code> owned by the main window</td><td>Floats above the main window, moves to the back with it and is destroyed with it</td></tr>
+    <tr><td><code>WS_EX_LAYERED</code> + <code>SetLayeredWindowAttributes(alpha)</code></td><td>Lets the window be see-through: alpha 0 = invisible, 255 = solid</td></tr>
+    <tr><td><code>WS_EX_NOACTIVATE</code>, <code>SW_SHOWNOACTIVATE</code>, <code>MA_NOACTIVATE</code></td><td>Never takes the keyboard focus, so the user can keep typing</td></tr>
+    <tr><td><code>WS_EX_TOOLWINDOW</code></td><td>No taskbar button</td></tr>
+    <tr><td><code>SetWindowRgn(CreateRoundRectRgn(...))</code></td><td>Rounded corners</td></tr>
+    <tr><td>Two timers</td><td>A 15 ms timer changes the alpha step by step (fade in / fade out); a 3.5 s timer starts the fade-out. A click also starts it.</td></tr>
+  </table>
+  <p>Only one toast exists at a time (<code>appState.hToast</code>); a new one replaces the old one. Kinds: <code>TOAST_SUCCESS</code> (green tick), <code>TOAST_INFO</code> (blue "i"), <code>TOAST_WARNING</code> (amber "!"), <code>TOAST_ERROR</code> (red "×").</p>
+
+  <h2>5.8 The logo</h2>
+  <p><code>resources/app.ico</code> is compiled into the exe by <code>app.rc</code> (<code>IDI_APP_ICON ICON "app.ico"</code>). At start-up <code>createFontsAndBrushes()</code> loads it three times with <code>LoadImageW</code> (16, 32 and 48 px). The window classes use it as <code>hIcon</code>/<code>hIconSm</code> (title bar, taskbar, Alt+Tab), the header draws it with <code>DrawIconEx</code>, and the login window shows it in a <code>STATIC</code> control with <code>SS_ICON</code>.</p>
+
+  <h2>5.9 Timers</h2>
+  <table>
+    <tr><th style="width:30%">Timer</th><th>Purpose</th></tr>
+    <tr><td>Header clock, 1 s</td><td>Updates the live clock</td></tr>
+    <tr><td>Dashboard, 10 s</td><td>Reloads the KPIs, chart and latest requests while the Dashboard is visible</td></tr>
+    <tr><td>Noise simulation, 3 s</td><td><code>SetTimer(panel, 1, 3000, nullptr)</code>; each <code>WM_TIMER</code> runs <code>runSimulationTick()</code></td></tr>
+    <tr><td>Login lock, 30 s</td><td>Re-enables the Login button after 5 failed attempts</td></tr>
+    <tr><td>Toast, 15 ms and 3.5 s</td><td>Fade in / out, and when to start fading out</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 6 ================================= -->
+<section id="db" class="chapter">
+  <h1>6. Database design</h1>
+  <p>Database <code>monitor_every_part</code>, InnoDB tables, <code>utf8mb4</code>. Created by <code>database/schema.sql</code>, which also inserts 6 areas, 10 sensors, 7 units, 10 staff and some readings. It has been tested on MySQL 8 and MariaDB 10.4 (XAMPP).</p>
+  <table>
+    <tr><th style="width:17%">Table</th><th>Important columns</th><th style="width:28%">Relations</th></tr>
+    <tr><td><b>users</b></td><td><code>username</code> (unique), <code>password_hash</code> CHAR(64), <code>salt</code> CHAR(32), <code>role</code> ENUM(Admin, Operator, Viewer), <code>is_active</code></td><td>-</td></tr>
+    <tr><td><b>areas</b></td><td><code>name</code> (unique), <code>area_type</code>, <code>day_limit_db</code>, <code>night_limit_db</code>, <code>description</code></td><td>-</td></tr>
+    <tr><td><b>sensors</b></td><td><code>code</code> (unique), <code>status</code> (Online, Offline, Maintenance), <code>installed_on</code></td><td><code>area_id</code> → areas</td></tr>
+    <tr><td><b>noise_readings</b></td><td><code>level_db</code> DECIMAL(5,1), <code>recorded_at</code>, <code>is_violation</code></td><td><code>sensor_id</code> → sensors, ON DELETE CASCADE</td></tr>
+    <tr><td><b>units</b></td><td><code>unit_code</code> (unique), <code>unit_type</code> (Ambulance, Fire, Police), <code>vehicle_no</code>, <code>status</code> (Available, Dispatched, On Scene, Out of Service)</td><td><code>base_area_id</code> → areas</td></tr>
+    <tr><td><b>staff</b></td><td><code>full_name</code>, <code>phone</code>, <code>staff_role</code>, <code>is_on_duty</code></td><td><code>unit_id</code> → units, ON DELETE SET NULL</td></tr>
+    <tr><td><b>requests</b></td><td><code>request_no</code> (REQ-0001), <code>request_type</code>, <code>severity</code>, caller fields, <code>source</code>, <code>status</code> (New, Dispatched, On Scene, Resolved, False Alarm), <code>created_at</code>, <code>dispatched_at</code>, <code>arrived_at</code>, <code>resolved_at</code></td><td><code>area_id</code> → areas; <code>assigned_unit_id</code> → units; <code>created_by</code> → users</td></tr>
+    <tr><td><b>activity_log</b></td><td><code>action</code>, <code>details</code>, <code>created_at</code></td><td><code>user_id</code> → users, ON DELETE SET NULL</td></tr>
+  </table>
+<pre class="diagram">
+  users 1───* requests *───1 areas 1───* sensors 1───* noise_readings
+    │            │             │
+    │            *             1───* units 1───* staff
+    │         units (assigned_unit_id)
+    1───* activity_log
+</pre>
+</section>
+
+<!-- =============================== 7 ================================= -->
+<section id="dbcode" class="chapter">
+  <h1>7. Talking to the database: the Database class</h1>
+  <p><code>Database</code> is the only class in the project. It hides the MySQL C API behind a few simple functions. All values are passed as strings in a <code>std::vector</code>; results come back as rows of strings (<code>DbRow</code>).</p>
+  <table>
+    <tr><th style="width:44%">Function</th><th>What it does</th></tr>
+    <tr><td><code>connect(host, port, user, password, dbName)</code></td><td>Opens the connection (utf8mb4)</td></tr>
+    <tr><td><code>execute(sql, params)</code></td><td>Runs INSERT / UPDATE / DELETE as a prepared statement; remembers the new id and affected rows</td></tr>
+    <tr><td><code>query(sql, params, rows)</code></td><td>Runs a SELECT and returns every row as strings</td></tr>
+    <tr><td><code>queryValue(sql, params, value)</code></td><td>Convenience: first column of the first row</td></tr>
+    <tr><td><code>beginTransaction()</code>, <code>commit()</code>, <code>rollback()</code></td><td>Transaction control</td></tr>
+    <tr><td><code>getLastInsertId()</code>, <code>getAffectedRows()</code></td><td>Results of the last <code>execute</code></td></tr>
+    <tr><td><code>reportError(owner, friendlyText)</code></td><td>Shows the friendly text in a MessageBox and writes the technical error to <code>OutputDebugStringA</code></td></tr>
+  </table>
+
+  <h2>7.1 Prepared statements (SQL injection protection)</h2>
+<pre><code>db.execute("UPDATE units SET status = ? WHERE id = ?", {"Available", "7"});</code></pre>
+  <ol>
+    <li><code>mysql_stmt_prepare</code> sends the SQL <b>with <code>?</code> placeholders</b>; the server parses it.</li>
+    <li><code>mysql_stmt_bind_param</code> sends the values <b>separately</b>, one per <code>?</code>.</li>
+    <li><code>mysql_stmt_execute</code> runs it. For SELECTs, <code>mysql_stmt_bind_result</code> gives a text buffer per column and <code>mysql_stmt_fetch</code> fills them row by row.</li>
+  </ol>
+  <p>Because the values never become part of the SQL text, input like <code>' OR 1=1 --</code> is simply stored as text. <b>Every</b> query that contains user input works this way.</p>
+
+  <h2>7.2 Transactions</h2>
+  <p>Actions that change two tables (a request <i>and</i> its unit) run in a transaction, so they happen completely or not at all. Both UPDATEs also check the <i>old</i> status, so two operators cannot dispatch the same unit at the same moment:</p>
+<pre><code>db.beginTransaction();
+ok = db.execute("UPDATE requests SET status='Dispatched', assigned_unit_id=?, dispatched_at=NOW() "
+                "WHERE id=? AND status='New'", {unit, requestId});
+requestChanged = ok &amp;&amp; db.getAffectedRows() == 1;
+ok = ok &amp;&amp; db.execute("UPDATE units SET status='Dispatched' WHERE id=? AND status='Available'", {unit});
+unitChanged = ok &amp;&amp; db.getAffectedRows() == 1;
+if (ok &amp;&amp; requestChanged &amp;&amp; unitChanged &amp;&amp; db.commit()) return true;
+db.rollback();   // undo whatever part already ran</code></pre>
+
+  <h2>7.3 Error handling</h2>
+  <p>Every MySQL call is checked. On failure the user sees a short, friendly message (e.g. "Could not save the unit."), the technical text goes to the debugger output only, and the function returns. The program never crashes because of a database error.</p>
+</section>
+
+<!-- =============================== 8 ================================= -->
+<section id="security" class="chapter">
+  <h1>8. Security: passwords, login, JWT and roles</h1>
+  <h2>8.1 Password storage</h2>
+<pre><code>std::string hashPassword(const std::string&amp; password, const std::string&amp; salt) {
+    std::string input = salt + password;
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned int digestLength = 0;
+    EVP_Digest(input.data(), input.size(), digest, &amp;digestLength, EVP_sha256(), nullptr);
+    return toHex(digest, digestLength);           // 64 hex characters
+}</code></pre>
+  <p><code>generateSalt()</code> makes 16 random bytes with OpenSSL's <code>RAND_bytes</code> (32 hex characters). The salt means two users with the same password get different hashes, and precomputed "rainbow tables" do not work. Hashes, salts and the JWT secret are never shown or logged.</p>
+
+  <h2>8.2 Login</h2>
+  <ol>
+    <li>Look up the user by username (prepared statement).</li>
+    <li>Compute <code>hashPassword(typed, storedSalt)</code> and compare it with the stored hash. Block inactive users.</li>
+    <li>Any failure shows the same text, "Invalid username or password", and writes a <i>Login Failed</i> log row. After 5 failures the Login button is disabled for 30 seconds.</li>
+    <li>On success create the JWT and keep it in <code>appState.token</code> (memory only).</li>
+  </ol>
+
+  <h2>8.3 The JWT</h2>
+  <table>
+    <tr><th style="width:20%">Claim</th><th>Value</th></tr>
+    <tr><td><code>iss</code></td><td><code>"MonitorEveryPart"</code></td></tr>
+    <tr><td><code>sub</code></td><td>user id</td></tr>
+    <tr><td><code>name</code>, <code>role</code></td><td>full name and Admin / Operator / Viewer</td></tr>
+    <tr><td><code>iat</code>, <code>exp</code></td><td>issued now; expires now + <code>token_minutes</code></td></tr>
+  </table>
+  <p>The token has three parts, <code>header.payload.signature</code>. The signature is HMAC-SHA256 of header + payload with <code>jwt_secret</code>. Changing the role in the payload breaks the signature, and nobody can make a new signature without the secret.</p>
+
+  <h2>8.4 requireRole()</h2>
+<pre><code>if (!requireRole(appState, {"Admin", "Operator"})) return;   // first line of every protected action</code></pre>
+  <ol>
+    <li><code>jwt::verify()</code> recalculates the signature with the secret and checks the issuer and expiry.</li>
+    <li>If the token expired: show "Session expired, please log in again", clear the session and return to the login window.</li>
+    <li>Read the <code>role</code> claim; if it is not in the allowed list show "You do not have permission for this action."</li>
+  </ol>
+  <p>The UI also hides or greys out controls a role cannot use, but <code>requireRole()</code> is the real check.</p>
+
+  <h2>8.5 Activity log</h2>
+  <p><code>logActivity(state, action, details)</code> inserts a row for every login, failed login, logout, create, update, delete, dispatch and status change.</p>
+
+  <h2>8.6 Secrets</h2>
+  <p>No password or key is in the source code. Everything comes from <code>config.ini</code>, which is in <code>.gitignore</code>. <code>setup.bat</code> generates a random 48-character <code>jwt_secret</code>.</p>
+</section>
+
+<!-- =============================== 9 ================================= -->
+<section id="logic" class="chapter">
+  <h1>9. Business logic: requests, dispatch and noise</h1>
+  <h2>9.1 Request numbers</h2>
+  <p>A new request is inserted with status <i>New</i>; its number is built from the new AUTO_INCREMENT id: <code>snprintf(number, 16, "REQ-%04lld", db.getLastInsertId())</code>, so id 7 becomes <code>REQ-0007</code>, then saved with an UPDATE.</p>
+
+  <h2>9.2 Status changes</h2>
+  <table>
+    <tr><th>Action</th><th>Request</th><th>Unit</th><th>Timestamp</th></tr>
+    <tr><td>Dispatch</td><td>New → Dispatched</td><td>Available → Dispatched</td><td><code>dispatched_at</code></td></tr>
+    <tr><td>Mark On Scene</td><td>Dispatched → On Scene</td><td>→ On Scene</td><td><code>arrived_at</code></td></tr>
+    <tr><td>Resolve</td><td>open → Resolved</td><td>→ Available</td><td><code>resolved_at</code></td></tr>
+    <tr><td>False Alarm</td><td>open → False Alarm</td><td>→ Available</td><td><code>resolved_at</code></td></tr>
+  </table>
+  <p>Each row of this table runs as one transaction. The recommended unit type is: Fire Alarm / Explosion → Fire; Vehicle Collision / Medical → Ambulance; everything else → Police. The dispatch list uses <code>ORDER BY (u.unit_type = ?) DESC</code> to put the recommended type first.</p>
+
+  <h2>9.3 Noise readings and violations</h2>
+  <ol>
+    <li><b>Which limit?</b> Night (22:00–06:00) uses <code>night_limit_db</code>, otherwise <code>day_limit_db</code>.</li>
+    <li><code>saveNoiseReading()</code> inserts the reading with <code>is_violation = level &gt; limit</code>.</li>
+    <li>It then reads the sensor's last 3 readings. If all 3 are violations and the area has no open (<i>New / Dispatched / On Scene</i>) Noise Violation request, it creates one: severity Low, source Sensor, caller "Sensor SN-xxx".</li>
+  </ol>
+  <h3>Simulation</h3>
+  <p>Every 3 s each <i>Online</i> sensor gets a reading: base level by area type (Residential 50, Commercial 62, Industrial 70, Silence Zone 46 dB) ± 8 dB, plus a loud spike about 1 time in 12. Stop calls <code>KillTimer</code>.</p>
+
+  <h2>9.4 Dashboard figures</h2>
+  <table>
+    <tr><th style="width:26%">KPI</th><th>Calculation</th></tr>
+    <tr><td>Open / Critical</td><td><code>COUNT(*)</code> of requests with status New, Dispatched, On Scene (and severity Critical)</td></tr>
+    <tr><td>Units available</td><td><code>SUM(status = 'Available')</code> out of <code>COUNT(*)</code></td></tr>
+    <tr><td>Staff on duty</td><td><code>SUM(is_on_duty)</code> out of <code>COUNT(*)</code></td></tr>
+    <tr><td>Areas over limit</td><td>Latest reading per area compared with its current limit</td></tr>
+    <tr><td>Avg response</td><td><code>AVG(TIMESTAMPDIFF(SECOND, created_at, arrived_at)) / 60</code></td></tr>
+  </table>
+  <p>The bar chart is drawn with GDI (<code>FillRect</code>, <code>MoveToEx</code>/<code>LineTo</code>, <code>DrawTextW</code>) in <code>module_dashboard_draw.cpp</code>.</p>
+</section>
+
+<!-- =============================== 10 ================================ -->
+<section id="build" class="chapter">
+  <h1>10. Building, packaging and deployment</h1>
+  <h2>10.1 Running a ready-made build (no compiler needed)</h2>
+  <p>End users never build anything. They receive the <code>MonitorEveryPart</code> folder (or a ZIP of it):</p>
+<pre>MonitorEveryPart\
+  MonitorEveryPart.exe          the program (GUI subsystem: no console window)
+  *.dll                         MariaDB client, OpenSSL and their helper libraries
+  setup.bat                     one-click database + config.ini setup
+  config.ini.example            template for config.ini
+  database\schema.sql           creates the database
+  MonitorEveryPart_User_Manual.pdf</pre>
+  <p>With XAMPP's MySQL running, they double-click <code>setup.bat</code>, then <code>MonitorEveryPart.exe</code>. See the User Manual, chapter 2.</p>
+
+  <h2>10.2 What setup.bat does</h2>
+  <ol>
+    <li>Finds <code>mysql.exe</code>: PATH, then <code>C:\xampp\mysql\bin</code>, then <code>C:\Program Files\MySQL\MySQL Server *</code>, then <code>C:\Program Files\MariaDB *</code>.</li>
+    <li>Asks for the user and (hidden) password; passes it in the <code>MYSQL_PWD</code> environment variable, never on the command line.</li>
+    <li>Tests the login, then (after a Y/N confirmation) runs <code>database\schema.sql</code>.</li>
+    <li>Writes <code>config.ini</code> through PowerShell (so special characters in the password are kept) with a fresh random 48-character <code>jwt_secret</code>.</li>
+  </ol>
+
+  <h2>10.3 Building from source: the easy way (GCC from MSYS2)</h2>
+  <p>No Visual Studio, no Windows SDK, no vcpkg. About 1.5 GB, and a full build takes about a minute.</p>
+  <ol class="steps">
+    <li>Install <b>MSYS2</b> from msys2.org (default <code>C:\msys64</code>; another drive is fine, e.g. <code>D:\msys64</code>).</li>
+    <li>Open <i>MSYS2 UCRT64</i> and install the compiler and libraries:
+<pre>pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
+    mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-libmariadbclient mingw-w64-ucrt-x86_64-ntldd</pre></li>
+    <li>Double-click <code>build_mingw.bat</code>. The first time, it downloads the header-only <code>jwt-cpp</code> 0.7.1 (not packaged by MSYS2) with the <code>curl</code> and <code>tar</code> built into Windows.</li>
+  </ol>
+  <p>The script configures CMake with Ninja, compiles, then copies the exe into <code>dist\MonitorEveryPart\</code>. <code>ntldd</code> lists every DLL the exe needs and the script copies the ones that come from MSYS2. It also copies <code>setup.bat</code>, <code>config.ini.example</code>, <code>schema.sql</code> and the User Manual. The C++ runtime is linked into the exe (<code>-static-libgcc -static-libstdc++</code>).</p>
+  <h3>Differences between the two compilers, handled in the code</h3>
+  <table>
+    <tr><th style="width:34%">Topic</th><th>How it is handled</th></tr>
+    <tr><td>MySQL client library</td><td>MSVC uses MySQL Connector/C (vcpkg); GCC uses MariaDB Connector/C (MSYS2). Both speak the same protocol and have the same <code>mysql_*</code> functions.</td></tr>
+    <tr><td>NULL flag type</td><td>MySQL 8 uses <code>bool</code>, MariaDB uses <code>my_bool</code> (a <code>char</code>). <code>database.h</code> defines <code>NullFlag</code> using <code>#ifdef LIBMARIADB</code>.</td></tr>
+    <tr><td>Encrypted connection</td><td>MariaDB Connector/C 3.4 refuses servers without an SSL certificate (like XAMPP) by default. <code>Database::connect</code> sets <code>MYSQL_OPT_SSL_VERIFY_SERVER_CERT</code> to 0, which matches MySQL's default: encrypt when offered, no certificate check. That is fine for a local or campus network; a production system across the internet should use a verified certificate.</td></tr>
+    <tr><td>App manifest</td><td>MSVC embeds <code>app.manifest</code> itself; GCC needs <code>resources/manifest.rc</code>.</td></tr>
+    <tr><td>Entry point</td><td>GCC needs <code>-municode</code> to use <code>wWinMain</code>.</td></tr>
+  </table>
+
+  <h2>10.4 Building from source: Visual Studio + vcpkg</h2>
+  <table>
+    <tr><th style="width:30%">Requirement</th><th>Notes</th></tr>
+    <tr><td>Visual Studio 2022 or Build Tools 2022</td><td>Workload "Desktop development with C++", including a <b>Windows 10/11 SDK</b> and "C++ CMake tools"</td></tr>
+    <tr><td>vcpkg</td><td><code>git clone https://github.com/microsoft/vcpkg C:\vcpkg</code>, <code>C:\vcpkg\bootstrap-vcpkg.bat</code>, <code>setx VCPKG_ROOT C:\vcpkg</code></td></tr>
+    <tr><td>Disk space</td><td>About 10 GB for the Windows SDK, compiler and vcpkg libraries</td></tr>
+  </table>
+<pre>build.bat</pre>
+  <p><code>build.bat</code> runs CMake with the vcpkg toolchain (which reads <code>vcpkg.json</code> and builds <code>libmysql</code>, <code>openssl</code>, <code>jwt-cpp</code>), compiles the Release build, then copies the exe, all DLLs, <code>setup.bat</code>, <code>config.ini.example</code>, <code>schema.sql</code> and the User Manual into <code>dist\MonitorEveryPart\</code>. The first build takes 20–60 minutes because the libraries are compiled; later builds take seconds.</p>
+  <p>To give the program to someone else, zip <code>dist\MonitorEveryPart</code> (right-click → <i>Send to → Compressed (zipped) folder</i>). Never include your own <code>config.ini</code>.</p>
+
+  <h2>10.5 Regenerating these PDFs and the logo</h2>
+  <p>The manuals are HTML files in <code>docs\manual\</code>. <code>docs\manual\make_pdfs.bat</code> prints them to PDF with Microsoft Edge in headless mode, so no extra software is needed. The screenshots are in <code>docs\manual\screens\</code>.</p>
+  <p>To change the logo, edit <code>resources\make_logo.ps1</code> and run it (<code>powershell -ExecutionPolicy Bypass -File resources\make_logo.ps1</code>), then rebuild.</p>
+</section>
+
+<!-- =============================== 11 ================================ -->
+<section id="test" class="chapter">
+  <h1>11. Manual test plan</h1>
+  <table>
+    <tr><th style="width:5%">#</th><th>Steps</th><th style="width:32%">Expected result</th></tr>
+    <tr><td>1</td><td>Run setup.bat, start the app, try a weak admin password, then a strong one</td><td>Weak refused; admin created; login window</td></tr>
+    <tr><td>2</td><td>Wrong password 5 times</td><td>Same message each time; Login locked 30 s; 5 <i>Login Failed</i> log rows</td></tr>
+    <tr><td>3</td><td>Users: create operator1 (Operator) and viewer1 (Viewer); try to deactivate yourself</td><td>Users created; self-deactivate refused</td></tr>
+    <tr><td>4</td><td>Requests: create Fire Alarm → REQ-0001; Dispatch</td><td>FIRE-01/FIRE-02 pre-selected; request + unit Dispatched</td></tr>
+    <tr><td>5</td><td>Mark On Scene, then Resolve</td><td>Times filled; unit back to Available</td></tr>
+    <tr><td>6</td><td>Units: delete a Dispatched unit</td><td>Refused</td></tr>
+    <tr><td>7</td><td>Noise: Start Simulation, wait</td><td>Red rows appear; after 3 violations in a row a Noise Violation request is created once per area</td></tr>
+    <tr><td>8</td><td>Areas: night limit above day limit; delete an area with sensors</td><td>Both refused with a clear message</td></tr>
+    <tr><td>9</td><td>Log in as viewer1</td><td>All change buttons greyed; Users hidden</td></tr>
+    <tr><td>10</td><td>Set <code>token_minutes=1</code>, wait 1 min, click Save anywhere</td><td>"Session expired, please log in again"</td></tr>
+    <tr><td>11</td><td>Activity Log: filter by user</td><td>All steps above listed</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 12 ================================ -->
+<section id="viva" class="chapter">
+  <h1>12. Viva questions and answers</h1>
+  <h3>Why do you use prepared statements?</h3>
+  <p>Values are sent to MySQL separately from the SQL text, so user input can never change the query. This prevents SQL injection.</p>
+  <h3>Why add a salt before hashing?</h3>
+  <p>The same password then gives different hashes for different users, so rainbow tables do not work and equal passwords are not visible. Real systems would use a deliberately slow hash such as bcrypt or Argon2.</p>
+  <h3>What are the three parts of a JWT, and what stops a user from changing their role?</h3>
+  <p>Header, payload and signature. The signature is HMAC-SHA256 of header + payload made with the secret key. Changing the role breaks the signature, and nobody can make a new one without the secret.</p>
+  <h3>Where is the token stored?</h3>
+  <p>Only in memory (<code>appState.token</code>). It disappears when the user logs out or the program closes.</p>
+  <h3>What happens when the user clicks a button?</h3>
+  <p>Windows puts a message in the queue; the message loop dispatches it to the panel's WndProc as <code>WM_COMMAND</code>; <code>LOWORD(wParam)</code> is the button's ID.</p>
+  <h3>Why does dispatching use a transaction?</h3>
+  <p>It changes two tables. A transaction makes both changes happen, or neither, so the data is never half-updated. The <code>AND status = ...</code> checks also stop two operators taking the same unit.</p>
+  <h3>How is a violation decided?</h3>
+  <p>Between 22:00 and 06:00 the area's night limit is used, otherwise the day limit. A level above that limit sets <code>is_violation = 1</code>.</p>
+  <h3>How do you stop the UI turning grey?</h3>
+  <p>By handling <code>WM_CTLCOLORSTATIC</code>, <code>WM_CTLCOLOREDIT</code> and <code>WM_CTLCOLORBTN</code> to return a white brush, and <code>WM_ERASEBKGND</code> to paint the background white.</p>
+  <h3>Why is there only one global variable?</h3>
+  <p>WndProcs receive fixed parameters from Windows, so shared data must be reachable globally. Putting all of it in one <code>AppState</code> struct keeps it in one clear place.</p>
+  <h3>What does requireRole() check and when?</h3>
+  <p>The JWT signature, issuer and expiry, then the role claim against the allowed list. It runs before opening a module and before every save, update, delete, dispatch and status change.</p>
+  <h3>How do the modern buttons work?</h3>
+  <p>They are created with <code>BS_OWNERDRAW</code>, so Windows asks the parent window to draw them in <code>WM_DRAWITEM</code>. We draw a rounded rectangle whose colour depends on the caption and on the state bits (pressed, disabled, focused). Clicks still come as <code>WM_COMMAND</code>.</p>
+  <h3>How does a toast fade in and out without stealing the focus?</h3>
+  <p>It is a layered pop-up window (<code>WS_EX_LAYERED</code>). A 15 ms timer changes its alpha with <code>SetLayeredWindowAttributes</code>. <code>WS_EX_NOACTIVATE</code> and <code>SW_SHOWNOACTIVATE</code> keep the keyboard focus in the form.</p>
+  <h3>Why a desktop app and not a website?</h3>
+  <p>The course is about C++ and how programs work at a low level. A Win32 program needs no web server or browser, starts instantly, and shows the event-driven model directly. The database server still allows several control-room computers to share the same data.</p>
+</section>
+
+</body>
+</html>

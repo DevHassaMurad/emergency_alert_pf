@@ -29,6 +29,8 @@ if not exist dist\MonitorEveryPart mkdir dist\MonitorEveryPart
 copy /y build\Release\MonitorEveryPart.exe dist\MonitorEveryPart\ >nul
 copy /y build\Release\*.dll dist\MonitorEveryPart\ >nul
 copy /y config.ini.example dist\MonitorEveryPart\ >nul
+copy /y setup.bat dist\MonitorEveryPart\ >nul
+if exist docs\MonitorEveryPart_User_Manual.pdf copy /y docs\MonitorEveryPart_User_Manual.pdf dist\MonitorEveryPart\ >nul
 if not exist dist\MonitorEveryPart\database mkdir dist\MonitorEveryPart\database
 copy /y database\schema.sql dist\MonitorEveryPart\database\ >nul
 rem Copy your local config.ini too, if you have one (it is never committed)

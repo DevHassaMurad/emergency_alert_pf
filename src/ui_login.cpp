@@ -21,8 +21,13 @@
 
 // Creates all controls of the login window. window: the login window.
 static void buildLoginControls(HWND window) {
-    makeTitle(window, "MonitorEveryPart", 40, 28, 340);
-    HWND subtitle = makeLabel(window, "Smart Emergency Response & Noise Monitoring", 40, 66, 340, 20);
+    // The 48 px logo: a STATIC control with SS_ICON shows an icon instead of text.
+    HWND logo = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_ICON,
+                                40, 26, 48, 48, window, nullptr, appState.hInstance, nullptr);
+    SendMessageW(logo, STM_SETICON, (WPARAM)appState.iconLogin, 0);
+
+    makeTitle(window, "MonitorEveryPart", 102, 22, 300);
+    HWND subtitle = makeLabel(window, "Smart Emergency Response & Noise Monitoring", 102, 58, 300, 20);
     SetWindowLongPtrW(subtitle, GWLP_ID, IDC_LOGIN_SUBTITLE);
 
     makeLabel(window, "Username", 40, 110, 340, 20);
@@ -73,6 +78,7 @@ static void handleLoginClick(HWND window) {
     setFieldText(window, IDC_LOGIN_STATUS, "");
     ShowWindow(window, SW_HIDE);
     createMainWindow();
+    showToast(TOAST_INFO, "Welcome, " + appState.fullName, "You are logged in as " + appState.role + ".");
 }
 
 // Window procedure of the login window: Windows calls it for every message.
@@ -97,7 +103,7 @@ static LRESULT CALLBACK loginWindowProc(HWND window, UINT message, WPARAM wParam
         // Red text for the lock message, grey text for the subtitle, normal text otherwise.
         HDC hdc = (HDC)wParam;
         int id = GetDlgCtrlID((HWND)lParam);
-        SetBkColor(hdc, COLOR_BACKGROUND);
+        SetBkColor(hdc, COLOR_WHITE_BG);
         SetTextColor(hdc, id == IDC_LOGIN_STATUS ? COLOR_RED : (id == IDC_LOGIN_SUBTITLE ? COLOR_MUTED : COLOR_TEXT));
         return (LRESULT)appState.brushBackground;
     }
@@ -129,7 +135,8 @@ void showLoginWindow() {
     windowClass.lpfnWndProc = loginWindowProc;
     windowClass.hInstance = appState.hInstance;
     windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    windowClass.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    windowClass.hIcon = appState.iconLarge;    // our logo in the title bar and Alt+Tab
+    windowClass.hIconSm = appState.iconSmall;
     windowClass.hbrBackground = appState.brushBackground;
     windowClass.lpszClassName = L"MEPLoginWindow";
     RegisterClassExW(&windowClass);

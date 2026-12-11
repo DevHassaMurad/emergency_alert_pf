@@ -1,0 +1,100 @@
+/* Shared print style for the MonitorEveryPart User Manual and Technical Documentation.
+   The HTML files are printed to PDF with make_pdfs.bat (Microsoft Edge, headless). */
+
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+
+:root {
+  --text: #1F2933; --muted: #6B7680; --border: #E2E6EA; --side: #F4F6F8;
+  --red: #D93025; --green: #1E8E3E; --amber: #E37400; --blue: #1A73E8;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5;
+       color: var(--text); margin: 0; }
+
+/* ---- cover ---- */
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between;
+         page-break-after: always; }
+.cover .brand { display: flex; align-items: center; gap: 12px; font-size: 13pt; font-weight: 600; }
+.cover .brand .logo { width: 22px; height: 22px; background: var(--red); border-radius: 3px; }
+.cover h1 { font-size: 34pt; line-height: 1.1; margin: 0 0 8px; font-weight: 600; border: 0; }
+.cover .subtitle { font-size: 14pt; color: var(--muted); margin: 0; }
+.cover .bar { height: 6px; width: 90px; background: var(--red); margin: 24px 0; }
+.cover img { width: 100%; border: 1px solid var(--border); border-radius: 6px; }
+.cover .meta { color: var(--muted); font-size: 9.5pt; border-top: 1px solid var(--border); padding-top: 10px; }
+
+/* ---- contents ---- */
+.toc { page-break-after: always; }
+.toc ol { padding-left: 20px; }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc ol ol { list-style: none; padding-left: 16px; color: var(--muted); font-size: 9.5pt; }
+
+/* ---- headings ---- */
+h1 { font-size: 20pt; font-weight: 600; margin: 0 0 12px; padding-bottom: 6px;
+     border-bottom: 3px solid var(--red); }
+h2 { font-size: 14pt; font-weight: 600; margin: 22px 0 8px; break-after: avoid; }
+h3 { font-size: 11.5pt; font-weight: 600; margin: 16px 0 6px; break-after: avoid; }
+section.chapter { page-break-before: always; }
+p { margin: 6px 0 8px; }
+.muted { color: var(--muted); }
+
+/* ---- tables ---- */
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.5pt; break-inside: avoid; }
+th { background: var(--side); text-align: left; font-weight: 600; }
+th, td { border: 1px solid var(--border); padding: 5px 8px; vertical-align: top; }
+
+/* ---- code ---- */
+code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: var(--side);
+       padding: 1px 4px; border-radius: 3px; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; line-height: 1.4;
+      background: var(--side); border: 1px solid var(--border); border-left: 3px solid var(--blue);
+      padding: 8px 10px; white-space: pre-wrap; break-inside: avoid; margin: 8px 0 12px; }
+pre code { background: none; padding: 0; }
+
+/* ---- figures ---- */
+figure { margin: 10px 0 16px; break-inside: avoid; }
+figure img { width: 100%; border: 1px solid var(--border); border-radius: 4px; }
+figure.small img { width: 55%; display: block; margin: 0 auto; }
+figcaption { color: var(--muted); font-size: 9pt; margin-top: 4px; text-align: center; }
+
+/* ---- call-out boxes ---- */
+.box { border: 1px solid var(--border); border-left: 4px solid var(--blue); background: #F8FAFD;
+       padding: 8px 12px; margin: 10px 0; break-inside: avoid; border-radius: 3px; }
+.box.warn { border-left-color: var(--amber); background: #FFF8F0; }
+.box.ok   { border-left-color: var(--green); background: #F3FAF5; }
+.box.red  { border-left-color: var(--red);   background: #FFF5F4; }
+.box b:first-child { display: block; margin-bottom: 2px; }
+
+/* ---- numbered steps ---- */
+ol.steps { counter-reset: step; list-style: none; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 34px; margin: 8px 0; break-inside: avoid; }
+ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px;
+       border-radius: 50%; background: var(--red); color: #fff; font-weight: 600; font-size: 9.5pt;
+       text-align: center; line-height: 22px; }
+
+/* ---- status flow chips ---- */
+.flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+.chip { border: 1px solid var(--border); border-radius: 12px; padding: 2px 10px; font-size: 9pt; font-weight: 600; }
+.chip.blue { color: var(--blue); border-color: var(--blue); }
+.chip.amber { color: var(--amber); border-color: var(--amber); }
+.chip.red { color: var(--red); border-color: var(--red); }
+.chip.green { color: var(--green); border-color: var(--green); }
+.chip.grey { color: var(--muted); }
+.arrow { color: var(--muted); }
+
+/* ---- architecture diagram ---- */
+.diagram { font-family: Consolas, monospace; font-size: 8pt; line-height: 1.25; border-left-color: var(--red); }
+
+kbd { font-family: "Segoe UI", sans-serif; font-size: 9pt; border: 1px solid var(--border);
+      border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: #fff; }
+.ui { font-weight: 600; }
+
+/* ---- logo on covers ---- */
+.cover .brand .wordmark { height: 54px; width: auto; border: 0; border-radius: 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 12px; font-size: 9.5pt; }
+.btn { display: inline-block; padding: 3px 14px; border-radius: 6px; border: 1px solid #C9D1D9; font-weight: 600; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.danger { color: var(--red); border-color: var(--red); }
+.btn.off { background: #F1F3F4; color: #A0A8B0; border-color: var(--border); font-weight: 400; }

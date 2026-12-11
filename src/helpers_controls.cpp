@@ -22,14 +22,15 @@ static HWND createControl(DWORD exStyle, const wchar_t* className, const std::st
 
 // Creates a big module title (Segoe UI Semibold 16 pt). Returns the label handle.
 HWND makeTitle(HWND parent, const std::string& text, int x, int y, int width) {
-    HWND title = createControl(0, L"STATIC", text, SS_LEFT, x, y, width, 34, parent, -1);
+    HWND title = createControl(0, L"STATIC", text, SS_LEFT | SS_NOPREFIX, x, y, width, 34, parent, -1);
     SendMessageW(title, WM_SETFONT, (WPARAM)appState.fontTitle, TRUE);
     return title;
 }
 
 // Creates a text label. Returns the label handle.
+// SS_NOPREFIX: show "&" as a normal character (otherwise "A & B" shows as "A  B").
 HWND makeLabel(HWND parent, const std::string& text, int x, int y, int width, int height) {
-    return createControl(0, L"STATIC", text, SS_LEFT, x, y, width, height, parent, -1);
+    return createControl(0, L"STATIC", text, SS_LEFT | SS_NOPREFIX, x, y, width, height, parent, -1);
 }
 
 // Creates an edit box. extraStyle: e.g. ES_PASSWORD or ES_MULTILINE (0 for none). Returns the handle.
@@ -42,7 +43,79 @@ HWND makeEdit(HWND parent, int id, int x, int y, int width, int height, DWORD ex
 
 // Creates a push button. Returns the button handle.
 HWND makeButton(HWND parent, int id, const std::string& text, int x, int y, int width, int height) {
-    return createControl(0, L"BUTTON", text, WS_TABSTOP | BS_PUSHBUTTON, x, y, width, height, parent, id);
+    // BS_OWNERDRAW: Windows asks the parent (WM_DRAWITEM) to draw the button,
+    // so we can give it the flat, rounded look in drawModernButton().
+    return createControl(0, L"BUTTON", text, WS_TABSTOP | BS_OWNERDRAW, x, y, width, height, parent, id);
+}
+
+// Button styles, chosen from the button text by getButtonStyle()
+#define BUTTON_NORMAL  0   // white with a grey border
+#define BUTTON_PRIMARY 1   // blue, for the main action of a form
+#define BUTTON_DANGER  2   // red text and border, for actions that remove or cancel things
+
+// Picks the style of a button from its text. text: the button caption.
+static int getButtonStyle(const std::wstring& text) {
+    const wchar_t* primaryWords[] = {L"Create", L"Save", L"Login", L"Dispatch", L"Start"};
+    const wchar_t* dangerWords[] = {L"Delete", L"False Alarm", L"Stop"};
+    for (const wchar_t* word : primaryWords) {
+        if (text.rfind(word, 0) == 0) return BUTTON_PRIMARY;  // rfind(..., 0) == 0 means "starts with"
+    }
+    for (const wchar_t* word : dangerWords) {
+        if (text.rfind(word, 0) == 0) return BUTTON_DANGER;
+    }
+    return BUTTON_NORMAL;
+}
+
+// Draws one owner-drawn button: rounded corners, colours by style, and a
+// different look when it is pressed, disabled or has the keyboard focus.
+// item: what Windows tells us to draw (button handle, state, rectangle, DC).
+void drawModernButton(const DRAWITEMSTRUCT* item) {
+    wchar_t text[128] = {};
+    GetWindowTextW(item->hwndItem, text, 128);
+    int style = getButtonStyle(text);
+    bool pressed = (item->itemState & ODS_SELECTED) != 0;
+    bool disabled = (item->itemState & ODS_DISABLED) != 0;
+    bool focused = (item->itemState & ODS_FOCUS) != 0 && (item->itemState & ODS_NOFOCUSRECT) == 0;
+
+    COLORREF fill = pressed ? RGB(0xEE, 0xF1, 0xF4) : COLOR_WHITE_BG;
+    COLORREF border = RGB(0xC9, 0xD1, 0xD9);
+    COLORREF textColor = COLOR_TEXT;
+    if (style == BUTTON_PRIMARY) {
+        fill = pressed ? RGB(0x15, 0x5C, 0xBA) : COLOR_BLUE;
+        border = fill;
+        textColor = COLOR_WHITE_BG;
+    } else if (style == BUTTON_DANGER) {
+        fill = pressed ? COLOR_LIGHT_RED : COLOR_WHITE_BG;
+        border = COLOR_RED;
+        textColor = COLOR_RED;
+    }
+    if (disabled) {
+        fill = RGB(0xF1, 0xF3, 0xF4);
+        border = COLOR_BORDER;
+        textColor = RGB(0xA0, 0xA8, 0xB0);
+    }
+    if (focused && !disabled) {
+        border = (style == BUTTON_NORMAL) ? COLOR_BLUE : RGB(0x0B, 0x3D, 0x91);
+    }
+
+    // Paint the corners in the parent's white first, then the rounded button on top.
+    RECT box = item->rcItem;
+    FillRect(item->hDC, &box, appState.brushBackground);
+    HBRUSH brush = CreateSolidBrush(fill);
+    HPEN pen = CreatePen(PS_SOLID, focused && !disabled ? 2 : 1, border);
+    HGDIOBJ oldBrush = SelectObject(item->hDC, brush);
+    HGDIOBJ oldPen = SelectObject(item->hDC, pen);
+    RoundRect(item->hDC, box.left, box.top, box.right, box.bottom, 10, 10);  // 10 = corner roundness
+    SelectObject(item->hDC, oldPen);
+    SelectObject(item->hDC, oldBrush);
+    DeleteObject(pen);
+    DeleteObject(brush);
+
+    SetBkMode(item->hDC, TRANSPARENT);
+    SetTextColor(item->hDC, textColor);
+    HGDIOBJ oldFont = SelectObject(item->hDC, style == BUTTON_NORMAL ? appState.fontBody : appState.fontSemibold);
+    DrawTextW(item->hDC, text, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    SelectObject(item->hDC, oldFont);
 }
 
 // Creates a drop-down list (the user can only pick, not type). Returns the combo handle.

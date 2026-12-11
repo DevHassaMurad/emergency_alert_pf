@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MonitorEveryPart - User Manual</title>
+<link rel="stylesheet" href="doc.css">
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<div class="cover">
+  <div class="brand"><img class="wordmark" src="../logo/MonitorEveryPart_wordmark.png" alt="MonitorEveryPart"></div>
+  <div>
+    <h1>User Manual</h1>
+    <p class="subtitle">Smart Emergency Response &amp; Noise Monitoring for a city control room</p>
+    <div class="bar"></div>
+    <img src="screens/dashboard.png" alt="Dashboard">
+  </div>
+  <div class="meta">Version 1.0 &nbsp;·&nbsp; For control-room operators, administrators and viewers &nbsp;·&nbsp; Windows 10 / 11</div>
+</div>
+
+<!-- ============================= CONTENTS ============================ -->
+<div class="toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><a href="#about">What MonitorEveryPart does</a></li>
+    <li><a href="#install">Installing and starting the app</a>
+      <ol><li>What you need · One-time setup · Starting every day</li></ol></li>
+    <li><a href="#login">First start, logging in and out</a></li>
+    <li><a href="#tour">A tour of the main window</a></li>
+    <li><a href="#roles">Roles: who can do what</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#requests">Emergency Requests</a></li>
+    <li><a href="#noise">Noise Monitor</a></li>
+    <li><a href="#areas">Areas</a></li>
+    <li><a href="#sensors">Sensors</a></li>
+    <li><a href="#units">Response Units</a></li>
+    <li><a href="#staff">Staff</a></li>
+    <li><a href="#users">Users (Admin only)</a></li>
+    <li><a href="#log">Activity Log</a></li>
+    <li><a href="#rules">Quick reference: input rules</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+  </ol>
+</div>
+
+<!-- =============================== 1 ================================= -->
+<section id="about">
+  <h1>1. What MonitorEveryPart does</h1>
+  <p>MonitorEveryPart is a Windows program for a city control room. It brings three jobs into one window:</p>
+  <table>
+    <tr><th style="width:26%">Job</th><th>What you do with it</th></tr>
+    <tr><td><b>Noise monitoring</b></td><td>Sensors placed in city areas record noise levels in decibels (dB). Each reading is compared with the area's <i>day</i> or <i>night</i> limit. Readings above the limit are marked as violations and shown in red.</td></tr>
+    <tr><td><b>Emergency requests</b></td><td>Record incidents (gunshot, fire alarm, vehicle collision, medical, noise violation and more), send a response unit, and follow the request until it is resolved.</td></tr>
+    <tr><td><b>Resources</b></td><td>Keep the lists of response <b>Units</b> (Ambulance, Fire, Police), <b>Staff</b>, city <b>Areas</b>, <b>Sensors</b> and the <b>Users</b> who may log in.</td></tr>
+  </table>
+  <p>All data is stored in a MySQL (or MariaDB) database, so several control-room computers can work on the same data at the same time. Every important action is written to the <b>Activity Log</b>.</p>
+</section>
+
+<!-- =============================== 2 ================================= -->
+<section id="install" class="chapter">
+  <h1>2. Installing and starting the app</h1>
+
+  <h2>2.1 What you need</h2>
+  <table>
+    <tr><th style="width:30%">Item</th><th>Notes</th></tr>
+    <tr><td>Windows 10 or 11 (64-bit)</td><td>No other runtime needs to be installed. Everything the program needs is in its folder.</td></tr>
+    <tr><td>The <code>MonitorEveryPart</code> folder</td><td>Contains <code>MonitorEveryPart.exe</code>, its DLL files, <code>setup.bat</code>, <code>config.ini.example</code> and the <code>database</code> folder. Keep all files together.</td></tr>
+    <tr><td>A database server</td><td>The easiest choice is <b>XAMPP</b> (free, from apachefriends.org): it includes MariaDB, which works the same as MySQL for this app. MySQL Server 8 also works.</td></tr>
+  </table>
+
+  <h2>2.2 One-time setup (about 5 minutes)</h2>
+  <ol class="steps">
+    <li><b>Install XAMPP</b> (or MySQL Server 8). In XAMPP you only need the <i>MySQL</i> component.</li>
+    <li><b>Start the database.</b> Open the <span class="ui">XAMPP Control Panel</span> and click <span class="ui">Start</span> next to <i>MySQL</i>. The name turns green.</li>
+    <li><b>Copy the MonitorEveryPart folder</b> anywhere you like, for example <code>C:\MonitorEveryPart</code>. If you received a ZIP file, right-click it and choose <span class="ui">Extract All</span> first.</li>
+    <li><b>Double-click <code>setup.bat</code></b> in that folder. It:
+      <ul>
+        <li>finds the MySQL program automatically (XAMPP, MySQL Server or the PATH),</li>
+        <li>asks for the MySQL user (press <kbd>Enter</kbd> for <code>root</code>) and password (for a fresh XAMPP just press <kbd>Enter</kbd>, there is no password),</li>
+        <li>creates the database <code>monitor_every_part</code> with sample areas, sensors, units and staff (type <kbd>Y</kbd> to confirm),</li>
+        <li>writes <code>config.ini</code> with your settings and a new random security key.</li>
+      </ul></li>
+    <li><b>Double-click <code>MonitorEveryPart.exe</code>.</b> The first start shows <span class="ui">Create First Admin</span> (see chapter 3).</li>
+  </ol>
+  <div class="box warn"><b>Running setup.bat again deletes all data</b> if you answer <kbd>Y</kbd> to "Create the database now". Answer <kbd>N</kbd> if you only want to rewrite <code>config.ini</code>.</div>
+
+  <h2>2.3 Starting every day</h2>
+  <ol class="steps">
+    <li>Make sure MySQL is running (XAMPP Control Panel → <span class="ui">Start</span>). Tip: in XAMPP's <span class="ui">Config</span> you can tick MySQL under <i>Autostart of modules</i>.</li>
+    <li>Double-click <code>MonitorEveryPart.exe</code> and log in.</li>
+  </ol>
+
+  <h2>2.4 The config.ini file</h2>
+  <p><code>setup.bat</code> writes this file for you. You only need to edit it (with Notepad) if the database moves to another computer or the password changes.</p>
+  <table>
+    <tr><th style="width:26%">Setting</th><th>Meaning</th></tr>
+    <tr><td><code>db_host</code>, <code>db_port</code></td><td>Where the database server is. Usually <code>127.0.0.1</code> and <code>3306</code>. For a shared server, use that computer's IP address.</td></tr>
+    <tr><td><code>db_user</code>, <code>db_password</code></td><td>The MySQL login.</td></tr>
+    <tr><td><code>db_name</code></td><td><code>monitor_every_part</code></td></tr>
+    <tr><td><code>jwt_secret</code></td><td>A secret key (at least 32 characters) that protects logins. setup.bat creates a random one. Each computer can have its own.</td></tr>
+    <tr><td><code>token_minutes</code></td><td>How long a login stays valid. After this time you are asked to log in again. Default 60.</td></tr>
+  </table>
+  <div class="box red"><b>Keep config.ini private.</b> It contains the database password. Never e-mail it or upload it.</div>
+</section>
+
+<!-- =============================== 3 ================================= -->
+<section id="login" class="chapter">
+  <h1>3. First start, logging in and out</h1>
+
+  <h2>3.1 Create First Admin</h2>
+  <p>The app has <b>no built-in accounts</b>. The very first time it starts on an empty database it shows <span class="ui">Create First Admin</span>. Fill in:</p>
+  <ul>
+    <li><b>Full name</b>: 2 to 100 characters.</li>
+    <li><b>Username</b>: 4 to 20 characters, only letters, digits and <code>_</code>.</li>
+    <li><b>Password</b>: at least 8 characters, with at least one letter and one number. Type it twice.</li>
+  </ul>
+  <p>Click <span class="ui">Create Admin</span>. The message "Admin account created. Please log in." appears, followed by the login window.</p>
+
+  <h2>3.2 Logging in</h2>
+  <figure class="small"><img src="screens/login.png" alt="Login window"><figcaption>Figure 1: The login window</figcaption></figure>
+  <p>Type your username and password and click <span class="ui">Login</span> (or press <kbd>Enter</kbd>).</p>
+  <ul>
+    <li>A wrong username or password always shows the same message: <i>"Invalid username or password"</i>. This is on purpose, so nobody can find out which usernames exist.</li>
+    <li>After <b>5 failed attempts</b> the Login button is locked for <b>30 seconds</b>.</li>
+    <li>Accounts that an Admin has set to inactive cannot log in.</li>
+  </ul>
+
+  <h2>3.3 Session expiry and logout</h2>
+  <p>A login lasts <code>token_minutes</code> (default 60 minutes). When it runs out, your next action shows <i>"Session expired, please log in again"</i> and the login window returns. Nothing you already saved is lost.</p>
+  <p>Click <span class="ui">Logout</span> in the top-right corner when you leave the desk.</p>
+</section>
+
+<!-- =============================== 4 ================================= -->
+<section id="tour" class="chapter">
+  <h1>4. A tour of the main window</h1>
+  <figure><img src="screens/requests.png" alt="Main window"><figcaption>Figure 2: The main window, showing the Requests module</figcaption></figure>
+  <table>
+    <tr><th style="width:22%">Part</th><th>What it shows</th></tr>
+    <tr><td><b>Header</b> (top)</td><td>App name, your name and role, a live clock, and the <span class="ui">Logout</span> button.</td></tr>
+    <tr><td><b>Sidebar</b> (left)</td><td>One button per module. The active module is highlighted in blue. Modules your role may not open are hidden.</td></tr>
+    <tr><td><b>Content area</b></td><td>The selected module. Most modules have a <b>form on the left</b> and a <b>list on the right</b>.</td></tr>
+  </table>
+
+  <h2>4.1 How every form works</h2>
+  <ol class="steps">
+    <li><b>Add:</b> fill in the form and click <span class="ui">Save</span> (or <span class="ui">Create …</span>).</li>
+    <li><b>Edit:</b> click a row in the list. Its values are copied into the form. Change them and click <span class="ui">Update</span>.</li>
+    <li><b>Delete:</b> click a row, then <span class="ui">Delete</span>. You are always asked to confirm first.</li>
+    <li><b>Clear</b> empties the form so you can start again.</li>
+  </ol>
+  <p>Before saving, the app checks every field. If something is wrong, one message names the field (for example <i>"Phone must be 7 to 15 digits only."</i>) and the cursor jumps to it.</p>
+
+  <h2>4.2 What the button colours mean</h2>
+  <div class="legend">
+    <span><span class="btn primary">Create Request</span> the main action of the form (Create, Save, Login, Dispatch, Start)</span>
+    <span><span class="btn danger">Delete</span> removes or cancels something (Delete, False Alarm, Stop)</span>
+    <span><span class="btn">Clear</span> other actions</span>
+    <span><span class="btn off">Mark On Scene</span> not possible right now, or not allowed for your role</span>
+  </div>
+
+  <h2>4.3 Toasts and message boxes</h2>
+  <p>When something works, a small <b>toast</b> slides in at the bottom-right of the window and fades away by itself after about 3 seconds. You do not need to click it, and you can keep typing. Click it to close it sooner.</p>
+  <figure class="small"><img src="screens/toast.png" alt="Toast"><figcaption>Figure 3: A green "Done" toast after a status change</figcaption></figure>
+  <table>
+    <tr><th style="width:22%">Toast colour</th><th>Meaning</th></tr>
+    <tr><td style="color:#1E8E3E"><b>Green tick</b></td><td>Done: something was saved, created, dispatched or deleted.</td></tr>
+    <tr><td style="color:#1A73E8"><b>Blue "i"</b></td><td>Information, e.g. "Welcome" after login, simulation started or stopped.</td></tr>
+    <tr><td style="color:#E37400"><b>Amber "!"</b></td><td>Needs attention, e.g. a Noise Violation request was created automatically.</td></tr>
+  </table>
+  <p><b>Problems and questions still use a message box</b> that you must click: wrong input, database errors, and "Are you sure you want to delete …?".</p>
+</section>
+
+<!-- =============================== 5 ================================= -->
+<section id="roles">
+  <h1 style="margin-top:28px">5. Roles: who can do what</h1>
+  <table>
+    <tr><th>Module</th><th>Admin</th><th>Operator</th><th>Viewer</th></tr>
+    <tr><td>Dashboard</td><td>View</td><td>View</td><td>View</td></tr>
+    <tr><td>Requests</td><td>Full</td><td>Full</td><td>View only</td></tr>
+    <tr><td>Noise Monitor</td><td>Full</td><td>Full</td><td>View only</td></tr>
+    <tr><td>Areas, Sensors, Units, Staff</td><td>Add, edit, delete</td><td>View only</td><td>View only</td></tr>
+    <tr><td>Users</td><td>Full</td><td>Hidden</td><td>Hidden</td></tr>
+    <tr><td>Activity Log</td><td>View</td><td>View</td><td>View</td></tr>
+  </table>
+  <p class="muted">Operators can never delete anything. Viewers can never change anything.</p>
+</section>
+
+<!-- =============================== 6 ================================= -->
+<section id="dashboard" class="chapter">
+  <h1>6. Dashboard</h1>
+  <figure><img src="screens/dashboard.png" alt="Dashboard"><figcaption>Figure 4: Dashboard</figcaption></figure>
+  <p>The Dashboard gives a one-glance picture of the city. It <b>refreshes by itself every 10 seconds</b>.</p>
+  <table>
+    <tr><th style="width:28%">Card</th><th>Meaning</th></tr>
+    <tr><td>Open Requests</td><td>Requests that are New, Dispatched or On Scene.</td></tr>
+    <tr><td>Critical Open</td><td>Open requests with severity Critical.</td></tr>
+    <tr><td>Units Available</td><td>Units that can be dispatched right now, out of the total.</td></tr>
+    <tr><td>Staff On Duty</td><td>Staff marked On Duty, out of the total.</td></tr>
+    <tr><td>Areas Over Limit</td><td>Areas whose latest reading is above the current (day or night) limit.</td></tr>
+    <tr><td>Avg Response</td><td>Average minutes from creating a request to the unit arriving on scene.</td></tr>
+  </table>
+  <p>The <b>bar chart</b> shows the latest noise level for each area; the red line on each bar is that area's current limit. Below it, the <b>latest 10 requests</b> are listed.</p>
+</section>
+
+<!-- =============================== 7 ================================= -->
+<section id="requests" class="chapter">
+  <h1>7. Emergency Requests</h1>
+  <h2>7.1 Creating a request</h2>
+  <p>Fill in the form on the left: <b>Type</b>, <b>Severity</b> (Low, Medium, High, Critical), <b>Area</b>, <b>Caller name</b>, <b>Caller phone</b> (digits only), <b>Source</b> (Phone Call, Walk-in) and a <b>Description</b>. Click <span class="ui">Create Request</span>. The app gives it the next number automatically, for example <code>REQ-0007</code>.</p>
+
+  <h2>7.2 The life of a request</h2>
+  <div class="flow">
+    <span class="chip blue">New</span><span class="arrow">→ Dispatch Unit →</span>
+    <span class="chip amber">Dispatched</span><span class="arrow">→ Mark On Scene →</span>
+    <span class="chip red">On Scene</span><span class="arrow">→ Resolve →</span>
+    <span class="chip green">Resolved</span>
+  </div>
+  <p>At any open stage you can choose <span class="ui">False Alarm</span> instead. Resolved and False Alarm requests are closed and cannot change any more. When a request is closed, its unit automatically becomes <b>Available</b> again.</p>
+
+  <h2>7.3 Dispatching a unit</h2>
+  <figure><img src="screens/dispatch.png" alt="Dispatch window"><figcaption>Figure 5: The Dispatch Unit window</figcaption></figure>
+  <ol class="steps">
+    <li>Click a request with status <b>New</b> in the list, then <span class="ui">Dispatch Unit</span>.</li>
+    <li>The window lists <b>only Available units</b>. The recommended type is listed first and already selected:
+      <table style="margin-top:6px">
+        <tr><th>Request type</th><th>Recommended unit</th></tr>
+        <tr><td>Fire Alarm, Explosion</td><td>Fire</td></tr>
+        <tr><td>Vehicle Collision, Medical</td><td>Ambulance</td></tr>
+        <tr><td>Gunshot, Glass Break, Scream / Distress, Noise Violation, Other</td><td>Police</td></tr>
+      </table></li>
+    <li>Click <span class="ui">Dispatch</span>. The request and the unit both become <b>Dispatched</b> and the time is recorded.</li>
+  </ol>
+
+  <h2>7.4 Finding requests</h2>
+  <p>Use the <b>status filter</b> (All statuses, New, Dispatched, …) and the <b>search box</b> (request number or area name), then click <span class="ui">Search</span>. Clicking a row shows the caller, source, description and the dispatched / on-scene / closed times below the list.</p>
+</section>
+
+<!-- =============================== 8 ================================= -->
+<section id="noise" class="chapter">
+  <h1>8. Noise Monitor</h1>
+  <figure><img src="screens/noise_monitor.png" alt="Noise Monitor"><figcaption>Figure 6: Noise Monitor with violations in red</figcaption></figure>
+  <h2>8.1 Day and night limits</h2>
+  <p>Each area has a <b>day limit</b> and a <b>night limit</b>. Night is <b>22:00 to 06:00</b>. The panel shows which limits apply right now. A reading above the current limit is a <b>violation</b> and its row is coloured light red.</p>
+
+  <h2>8.2 Entering a reading by hand</h2>
+  <p>Choose a <b>Sensor</b>, type the <b>Noise level</b> (20 to 140 dB) and click <span class="ui">Save Reading</span>.</p>
+
+  <h2>8.3 Simulation</h2>
+  <p>For training and demonstrations, click <span class="ui">Start Simulation</span>. Every <b>3 seconds</b> each <i>Online</i> sensor produces a realistic random reading for its area type, with an occasional loud spike. Click <span class="ui">Stop Simulation</span> to end it.</p>
+
+  <h2>8.4 Automatic Noise Violation requests</h2>
+  <div class="box"><b>Rule</b>When a sensor's <b>last 3 readings in a row</b> are all violations, and its area has <b>no open</b> Noise Violation request, the app creates one automatically (severity Low, source Sensor). An amber toast tells you its number. It then appears in Requests and can be dispatched like any other.</div>
+  <p>The list shows the latest 50 readings.</p>
+</section>
+
+<!-- ============================ 9 - 12 =============================== -->
+<section id="areas" class="chapter">
+  <h1>9. Areas</h1>
+  <figure><img src="screens/areas.png" alt="Areas"><figcaption>Figure 7: Areas with their day and night limits</figcaption></figure>
+  <p>An area is a part of the city: <b>Area name</b>, <b>Area type</b> (Residential, Commercial, Industrial, Silence Zone), <b>Day limit</b>, <b>Night limit</b> and an optional <b>Description</b>.</p>
+  <ul>
+    <li>Both limits must be whole numbers from <b>30 to 120</b> dB.</li>
+    <li>The night limit <b>cannot be higher</b> than the day limit.</li>
+    <li>An area <b>cannot be deleted</b> while sensors, units or requests use it. The message tells you what is using it.</li>
+  </ul>
+</section>
+
+<section id="sensors">
+  <h1 style="margin-top:28px">10. Sensors</h1>
+  <p>Each sensor has a <b>Sensor code</b> (3 to 20 letters, digits or <code>-</code>, e.g. <code>SN-011</code>), an <b>Area</b> chosen from the drop-down, a <b>Status</b> (Online, Offline, Maintenance) and an <b>Installed on</b> date. Only <i>Online</i> sensors take part in the simulation. Deleting a sensor also deletes its readings.</p>
+</section>
+
+<section id="units">
+  <h1 style="margin-top:28px">11. Response Units</h1>
+  <figure><img src="screens/units.png" alt="Units"><figcaption>Figure 8: Response Units</figcaption></figure>
+  <p>Each unit has a <b>Unit code</b> (e.g. <code>POL-04</code>), <b>Unit type</b> (Ambulance, Fire, Police), <b>Base area</b>, <b>Vehicle number</b> and <b>Status</b>.</p>
+  <ul>
+    <li>Here you can only set <b>Available</b> or <b>Out of Service</b>. <i>Dispatched</i> and <i>On Scene</i> are set by the Requests module.</li>
+    <li>A unit <b>cannot be deleted</b> while it is Dispatched or On Scene. Resolve the request first.</li>
+  </ul>
+</section>
+
+<section id="staff">
+  <h1 style="margin-top:28px">12. Staff</h1>
+  <p>Each staff member has a <b>Full name</b>, <b>Phone</b> (7 to 15 digits), <b>Role</b> (Driver, Paramedic, Firefighter, Police Officer, Dispatcher), an <b>Assigned unit</b> (or <i>None</i>) and an <b>On duty</b> tick box. The Dashboard counts staff on duty.</p>
+</section>
+
+<!-- ============================ 13 - 14 ============================== -->
+<section id="users" class="chapter">
+  <h1>13. Users (Admin only)</h1>
+  <figure><img src="screens/users.png" alt="Users"><figcaption>Figure 9: User management</figcaption></figure>
+  <p>Only Admins see this module.</p>
+  <ul>
+    <li><b>Create User:</b> full name, username, password (twice) and role (Admin, Operator, Viewer).</li>
+    <li><b>Update User:</b> click a user, change the role or the <i>Active (can log in)</i> tick box, and click <span class="ui">Update User</span>. Inactive users cannot log in but keep their history.</li>
+    <li><b>Reset Password:</b> click a user, type a new password and click <span class="ui">Reset Password</span>.</li>
+    <li><b>Delete User:</b> asks for confirmation first.</li>
+  </ul>
+  <div class="box warn"><b>Protection against lock-out</b>You cannot deactivate your own account, remove your own Admin role, or delete yourself.</div>
+</section>
+
+<section id="log">
+  <h1 style="margin-top:28px">14. Activity Log</h1>
+  <figure><img src="screens/activity_log.png" alt="Activity Log"><figcaption>Figure 10: Activity Log</figcaption></figure>
+  <p>Shows the <b>latest 200</b> actions with time, user, action and details. Use <span class="ui">Filter by user</span> to see only one person's actions. Logins, failed logins, logouts, every create, update and delete, every dispatch and every status change are recorded. The log cannot be edited from the app.</p>
+</section>
+
+<!-- =============================== 15 ================================ -->
+<section id="rules" class="chapter">
+  <h1>15. Quick reference: input rules</h1>
+  <table>
+    <tr><th style="width:28%">Field</th><th>Rule</th></tr>
+    <tr><td>Username</td><td>4 to 20 characters: letters, digits or <code>_</code>; must be unique</td></tr>
+    <tr><td>Password</td><td>8 to 64 characters, at least one letter and one number</td></tr>
+    <tr><td>Full name / Caller name</td><td>2 to 100 characters</td></tr>
+    <tr><td>Phone / Caller phone</td><td>7 to 15 digits, nothing else</td></tr>
+    <tr><td>Area name</td><td>2 to 80 characters, unique</td></tr>
+    <tr><td>Day / night limit</td><td>Whole number 30 to 120; night ≤ day</td></tr>
+    <tr><td>Sensor code, Unit code</td><td>3 to 20 characters: letters, digits or <code>-</code>; unique</td></tr>
+    <tr><td>Vehicle number</td><td>2 to 20 characters: letters, digits or <code>-</code></td></tr>
+    <tr><td>Noise level</td><td>Number from 20 to 140 dB</td></tr>
+    <tr><td>Area description</td><td>At most 255 characters</td></tr>
+    <tr><td>Request description</td><td>At most 1000 characters</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 16 ================================ -->
+<section id="trouble">
+  <h1 style="margin-top:28px">16. Troubleshooting</h1>
+  <table>
+    <tr><th style="width:38%">Message or problem</th><th>What to do</th></tr>
+    <tr><td>"config.ini was not found next to MonitorEveryPart.exe"</td><td>Run <code>setup.bat</code>, or copy <code>config.ini.example</code> to <code>config.ini</code> and fill it in.</td></tr>
+    <tr><td>"jwt_secret in config.ini is missing or shorter than 32 characters"</td><td>Run <code>setup.bat</code> again and answer <kbd>N</kbd> to creating the database, <kbd>Y</kbd> to replacing config.ini.</td></tr>
+    <tr><td>"Could not connect to the MySQL database"</td><td>Start MySQL in the XAMPP Control Panel. Check <code>db_host</code>, <code>db_user</code> and <code>db_password</code> in config.ini.</td></tr>
+    <tr><td>"Could not read the users table. Did you run database\schema.sql?"</td><td>The database is missing. Run <code>setup.bat</code> and answer <kbd>Y</kbd> to creating the database.</td></tr>
+    <tr><td>Windows says "The code execution cannot proceed because a .dll was not found"</td><td>Some files were left behind when copying. Copy the <b>whole</b> MonitorEveryPart folder again.</td></tr>
+    <tr><td>Windows SmartScreen: "Windows protected your PC"</td><td>The program is not digitally signed. Click <span class="ui">More info</span> → <span class="ui">Run anyway</span>.</td></tr>
+    <tr><td>"Too many failed attempts. Please wait 30 seconds."</td><td>Wait 30 seconds. If you forgot your password, ask an Admin to reset it.</td></tr>
+    <tr><td>"You do not have permission for this action."</td><td>Your role does not allow it. Ask an Admin.</td></tr>
+    <tr><td>"Session expired, please log in again"</td><td>Log in again. Your login lasts <code>token_minutes</code> minutes.</td></tr>
+    <tr><td>The only Admin forgot their password</td><td>A technical person can empty the <code>users</code> table in the database; the app then shows Create First Admin again. All other data is kept.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

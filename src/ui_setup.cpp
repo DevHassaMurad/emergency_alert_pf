@@ -86,7 +86,7 @@ static LRESULT CALLBACK setupWindowProc(HWND window, UINT message, WPARAM wParam
         break;
     case WM_CTLCOLORSTATIC: {
         HDC hdc = (HDC)wParam;
-        SetBkColor(hdc, COLOR_BACKGROUND);
+        SetBkColor(hdc, COLOR_WHITE_BG);
         SetTextColor(hdc, GetDlgCtrlID((HWND)lParam) == IDC_SETUP_INFO ? COLOR_MUTED : COLOR_TEXT);
         return (LRESULT)appState.brushBackground;
     }
@@ -111,7 +111,8 @@ void showSetupWindow() {
     windowClass.lpfnWndProc = setupWindowProc;
     windowClass.hInstance = appState.hInstance;
     windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    windowClass.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    windowClass.hIcon = appState.iconLarge;    // our logo in the title bar and Alt+Tab
+    windowClass.hIconSm = appState.iconSmall;
     windowClass.hbrBackground = appState.brushBackground;
     windowClass.lpszClassName = L"MEPSetupWindow";
     RegisterClassExW(&windowClass);

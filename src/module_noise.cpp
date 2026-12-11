@@ -90,11 +90,12 @@ static void saveManualReading(HWND panel) {
     }
     std::string sensorText = getComboText(GetDlgItem(panel, IDC_NOISE_SENSOR));
     logActivity(appState, "Create Reading", formatDecimal(level, 1) + " dB from " + sensorText);
-    std::string message = "Reading saved.";
-    if (!autoRequestNo.empty()) {
-        message += "\n\n3 violations in a row: request " + autoRequestNo + " was created automatically.";
+    if (autoRequestNo.empty()) {
+        showInfo(panel, "Reading saved.");
+    } else {
+        showToast(TOAST_WARNING, "Noise Violation request " + autoRequestNo,
+                  "Reading saved. 3 violations in a row, so a request was created automatically.");
     }
-    showInfo(panel, message);
     setFieldText(panel, IDC_NOISE_LEVEL, "");
     loadReadingsList(panel);
 }
@@ -110,6 +111,7 @@ static void toggleSimulation(HWND panel) {
         setFieldText(panel, IDC_NOISE_SIMULATE, "Start Simulation");
         setFieldText(panel, IDC_NOISE_SIM_STATUS, "Simulation is stopped.");
         logActivity(appState, "Simulation", "Noise simulation stopped");
+        showToast(TOAST_INFO, "Simulation stopped", "No new readings will be made.");
     } else {
         // From now on Windows sends WM_TIMER to this panel every 3000 ms.
         SetTimer(panel, SIMULATION_TIMER_ID, 3000, nullptr);
@@ -117,6 +119,7 @@ static void toggleSimulation(HWND panel) {
         setFieldText(panel, IDC_NOISE_SIMULATE, "Stop Simulation");
         setFieldText(panel, IDC_NOISE_SIM_STATUS, "Simulation is running: new readings every 3 seconds.");
         logActivity(appState, "Simulation", "Noise simulation started");
+        showToast(TOAST_INFO, "Simulation started", "Every Online sensor sends a reading every 3 seconds.");
     }
 }
 
@@ -136,6 +139,8 @@ static void onSimulationTimer(HWND panel) {
     }
     if (!autoRequests.empty()) {
         setFieldText(panel, IDC_NOISE_SIM_STATUS, "Running. Auto-created request(s): " + autoRequests);
+        showToast(TOAST_WARNING, "Noise Violation request created",
+                  "3 violations in a row. New request(s): " + autoRequests);
     }
     loadReadingsList(panel);
 }

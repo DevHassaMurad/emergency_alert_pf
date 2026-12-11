@@ -10,11 +10,53 @@ Tech: C++17 · Win32 API + Common Controls v6 · MySQL 8 (Connector/C prepared s
 
 ---
 
-## 1. Setup, step by step
+## 0. Quick start (no compiler needed)
+
+If you have a ready-made `MonitorEveryPart` folder (or ZIP), you do **not** need Visual Studio, CMake or vcpkg:
+
+1. Install **XAMPP** (https://www.apachefriends.org) and click **Start** next to *MySQL* in the XAMPP Control Panel.
+   (MySQL Server 8 works too.)
+2. In the `MonitorEveryPart` folder, double-click **`setup.bat`**. It finds MySQL, creates the database
+   and writes `config.ini` with a random `jwt_secret`. For a fresh XAMPP, just press Enter for the password.
+3. Double-click **`MonitorEveryPart.exe`** and create the first admin.
+
+`setup.bat` also works in the project folder, before or after building.
+
+### Building it yourself, the easy way
+
+No Visual Studio or vcpkg needed: install MSYS2 (https://www.msys2.org), open *MSYS2 UCRT64* and run
+
+```sh
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
+    mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-libmariadbclient mingw-w64-ucrt-x86_64-ntldd
+```
+
+then double-click **`build_mingw.bat`** (it finds MSYS2 in `C:\msys64` or `D:\msys64`, or set `MSYS2_ROOT`).
+It builds in about a minute and fills `dist\MonitorEveryPart\` with the exe and every DLL it needs.
+The Visual Studio route in section 1 still works too.
+
+### Logo
+
+`resources/app.ico` and `docs/logo/*.png` are drawn by `resources/make_logo.ps1`
+(`powershell -ExecutionPolicy Bypass -File resources\make_logo.ps1`).
+
+### Documentation (PDF)
+
+| File | For |
+|---|---|
+| `docs/MonitorEveryPart_User_Manual.pdf` | Operators and admins: installing, logging in, every module, troubleshooting |
+| `docs/MonitorEveryPart_Technical_Documentation.pdf` | Developers and the viva: architecture, database, security, logic, build, tests |
+
+The PDFs are made from the HTML in `docs/manual/`. After editing them, run `docs\manual\make_pdfs.bat`
+(it uses Microsoft Edge, already on Windows).
+
+---
+
+## 1. Setup, step by step (building from source)
 
 ### 1.1 Install Visual Studio 2022
 1. Download **Visual Studio 2022 Community** (or the free **Build Tools for Visual Studio 2022**).
-2. In the installer, tick the workload **"Desktop development with C++"**. Make sure the "C++ CMake tools for Windows" component is included.
+2. In the installer, tick the workload **"Desktop development with C++"**. Make sure the "C++ CMake tools for Windows" and a **Windows 11 (or 10) SDK** component are included. Without the SDK, `windows.h` is missing and nothing compiles. Plan for about 10 GB of free space on the install drive.
 3. Install **CMake** if it is not already on your PATH (https://cmake.org/download/, "Add CMake to the system PATH").
 
 ### 1.2 Install MySQL 8 and create the database
@@ -118,6 +160,7 @@ On the first start you see **Create First Admin**. Create your admin account, th
 | `src/ui_setup.cpp` | "Create First Admin" window |
 | `src/ui_login.cpp` | login window with a 5-attempt / 30-second lock |
 | `src/ui_main.cpp` | main window: header, clock, sidebar, panel switching, logout |
+| `src/ui_toast.cpp` | toast messages that fade in and out (success / info / warning) |
 | `src/module_dashboard.cpp` | KPI and chart data, latest 10 requests, 10-second refresh |
 | `src/module_dashboard_draw.cpp` | GDI drawing of KPI cards and the bar chart |
 | `src/module_requests.cpp` | request form, list, filter, search, action buttons |
@@ -170,6 +213,14 @@ case WM_COMMAND:
 ```
 Drop-downs work the same way. The high word (`HIWORD(wParam)`) says *what* happened, for example
 `CBN_SELCHANGE` when a new item is chosen.
+
+All buttons are **owner-drawn** (`BS_OWNERDRAW`): instead of painting them itself, Windows sends `WM_DRAWITEM`
+to the parent, and `drawModernButton()` (in `helpers_controls.cpp`) paints a rounded button. It is blue for the
+main action (Create, Save, Login, Dispatch, Start), red for Delete / False Alarm / Stop, and grey when disabled.
+Clicks still arrive as `WM_COMMAND`, exactly as above.
+
+Success messages (`showInfo`) appear as **toasts**: small layered pop-up windows (`ui_toast.cpp`) that fade in,
+stay 3.5 seconds and fade out, without taking the keyboard focus. Errors and Yes/No questions stay message boxes.
 
 ### 3.3 How a ListView is filled
 1. `makeListView()` creates a `WC_LISTVIEW` control with `LVS_REPORT` (table mode) plus full-row select and grid lines.

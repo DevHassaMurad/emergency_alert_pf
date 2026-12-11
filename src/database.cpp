@@ -45,6 +45,13 @@ bool Database::connect(const std::string& host, int port, const std::string& use
     }
     // utf8mb4 = full Unicode, so names with any characters are stored correctly.
     mysql_options(connection, MYSQL_SET_CHARSET_NAME, "utf8mb4");
+#ifdef LIBMARIADB
+    // The MariaDB client (MinGW build) refuses servers without an SSL certificate,
+    // such as XAMPP. This makes it behave like the MySQL client: use encryption
+    // when the server offers it, but do not demand a verified certificate.
+    my_bool verifyCertificate = 0;
+    mysql_options(connection, MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &verifyCertificate);
+#endif
     MYSQL* result = mysql_real_connect(connection, host.c_str(), user.c_str(), password.c_str(),
                                        databaseName.c_str(), (unsigned int)port, nullptr, 0);
     if (result == nullptr) {
@@ -168,7 +175,7 @@ bool Database::query(const std::string& sql, const std::vector<std::string>& par
     std::vector<std::string> buffers(columnCount, std::string(COLUMN_BUFFER_SIZE, '\0'));
     std::vector<MYSQL_BIND> resultBinds(columnCount, MYSQL_BIND());
     std::vector<unsigned long> resultLengths(columnCount, 0);
-    bool nullFlags[MAX_RESULT_COLUMNS] = {};
+    NullFlag nullFlags[MAX_RESULT_COLUMNS] = {};
     for (unsigned int i = 0; i < columnCount; i++) {
         memset(&resultBinds[i], 0, sizeof(MYSQL_BIND));
         resultBinds[i].buffer_type = MYSQL_TYPE_STRING;  // ask MySQL to give us text

@@ -6,6 +6,7 @@
 // =====================================================================
 #include "helpers.h"
 #include "app_state.h"
+#include "../resources/resource.h"
 
 #include <commctrl.h>
 #include <fstream>
@@ -54,7 +55,7 @@ std::string getExeFolder() {
 // errorText: set to a friendly message when something is wrong.
 // Returns true when the file was read and all required keys are present.
 bool readConfigFile(const std::string& path, AppConfig& config, std::string& errorText) {
-    std::ifstream file(toWide(path));
+    std::ifstream file(toWide(path).c_str());  // wide path, so folders with any characters work
     if (!file.is_open()) {
         errorText = "config.ini was not found next to MonitorEveryPart.exe.\n"
                     "Copy config.ini.example to config.ini and fill in your settings.";
@@ -184,8 +185,15 @@ void showError(HWND owner, const std::string& text) {
     MessageBoxW(owner, toWide(text).c_str(), L"MonitorEveryPart", MB_OK | MB_ICONERROR);
 }
 
-// Shows an information message box. owner: parent window, text: the message.
+// Tells the user that something worked ("Unit saved.").
+// Inside the main window this is a green toast that fades away by itself;
+// before login (no main window yet) it is a normal message box.
+// owner: parent window for the message box, text: the message.
 void showInfo(HWND owner, const std::string& text) {
+    if (appState.hMainWindow != nullptr && IsWindowVisible(appState.hMainWindow)) {
+        showToast(TOAST_SUCCESS, "Done", text);
+        return;
+    }
     MessageBoxW(owner, toWide(text).c_str(), L"MonitorEveryPart", MB_OK | MB_ICONINFORMATION);
 }
 
@@ -219,8 +227,13 @@ void createFontsAndBrushes() {
     appState.fontSemibold = createAppFont(10, L"Segoe UI Semibold");
     appState.fontTitle = createAppFont(16, L"Segoe UI Semibold");
     appState.fontBig = createAppFont(20, L"Segoe UI Semibold");
-    appState.brushBackground = CreateSolidBrush(COLOR_BACKGROUND);
+    appState.brushBackground = CreateSolidBrush(COLOR_WHITE_BG);
     appState.brushSidebar = CreateSolidBrush(COLOR_SIDEBAR);
+    // The logo icon in three sizes, read from the exe (IDI_APP_ICON in app.rc)
+    HINSTANCE exe = appState.hInstance;
+    appState.iconSmall = (HICON)LoadImageW(exe, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON, 16, 16, 0);
+    appState.iconLarge = (HICON)LoadImageW(exe, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON, 32, 32, 0);
+    appState.iconLogin = (HICON)LoadImageW(exe, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON, 48, 48, 0);
 }
 
 // Frees the fonts and brushes when the program ends.
@@ -231,6 +244,9 @@ void deleteFontsAndBrushes() {
     DeleteObject(appState.fontBig);
     DeleteObject(appState.brushBackground);
     DeleteObject(appState.brushSidebar);
+    DestroyIcon(appState.iconSmall);
+    DestroyIcon(appState.iconLarge);
+    DestroyIcon(appState.iconLogin);
 }
 
 // Creates a hidden child window ("panel") that holds one module.
@@ -265,7 +281,7 @@ LRESULT handlePanelDefault(HWND window, UINT message, WPARAM wParam, LPARAM lPar
         // wParam is the device context the control is about to draw with.
         HDC hdc = (HDC)wParam;
         SetTextColor(hdc, COLOR_TEXT);
-        SetBkColor(hdc, COLOR_BACKGROUND);
+        SetBkColor(hdc, COLOR_WHITE_BG);
         return (LRESULT)appState.brushBackground;
     }
     case WM_ERASEBKGND: {
@@ -274,6 +290,13 @@ LRESULT handlePanelDefault(HWND window, UINT message, WPARAM wParam, LPARAM lPar
         FillRect((HDC)wParam, &area, appState.brushBackground);
         return 1;  // 1 = "background done"
     }
+    case WM_DRAWITEM:
+        // Our buttons are BS_OWNERDRAW: Windows asks the parent to draw them.
+        if (((const DRAWITEMSTRUCT*)lParam)->CtlType == ODT_BUTTON) {
+            drawModernButton((const DRAWITEMSTRUCT*)lParam);
+            return TRUE;
+        }
+        break;
     }
     return DefWindowProcW(window, message, wParam, lParam);
 }

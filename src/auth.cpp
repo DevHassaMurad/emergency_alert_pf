@@ -36,10 +36,15 @@
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 
-// jwt-cpp is a header-only library; we hide its internal compiler warnings.
+// jwt-cpp is a header-only library; with Visual Studio we hide its internal
+// compiler warnings (#pragma warning only exists in MSVC, so GCC skips it).
+#ifdef _MSC_VER
 #pragma warning(push, 0)
+#endif
 #include <jwt-cpp/jwt.h>
+#ifdef _MSC_VER
 #pragma warning(pop)
+#endif
 
 // Turns raw bytes into hexadecimal text (each byte becomes two characters).
 // bytes: pointer to the data, count: number of bytes. Returns the hex text.

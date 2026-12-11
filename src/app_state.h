@@ -32,6 +32,12 @@
 // window so the logout happens after the current click has finished.
 #define WM_APP_LOGOUT (WM_APP + 1)
 
+// Kinds of toast message (colour and symbol of the toast)
+#define TOAST_SUCCESS 0   // green tick
+#define TOAST_INFO    1   // blue "i"
+#define TOAST_WARNING 2   // amber "!"
+#define TOAST_ERROR   3   // red "x"
+
 // One bar of the dashboard noise chart
 struct AreaNoiseBar {
     std::string areaName;
@@ -88,6 +94,19 @@ struct AppState {
     HFONT  fontSemibold = nullptr;    // Segoe UI Semibold 10 pt
     HBRUSH brushBackground = nullptr; // white
     HBRUSH brushSidebar = nullptr;    // light grey sidebar
+
+    // ----- logo icons, loaded once from the exe (resources\app.ico) -----
+    HICON iconSmall = nullptr;        // 16 px: title bars
+    HICON iconLarge = nullptr;        // 32 px: Alt+Tab and the header logo
+    HICON iconLogin = nullptr;        // 48 px: login window logo
+
+    // ----- the toast (small pop-up message, see ui_toast.cpp) -----
+    HWND        hToast = nullptr;
+    int         toastKind = 0;        // TOAST_SUCCESS, TOAST_INFO, TOAST_WARNING or TOAST_ERROR
+    std::string toastTitle;
+    std::string toastText;
+    int         toastAlpha = 0;       // 0 = invisible ... 255 = solid (used to fade in and out)
+    bool        toastClosing = false; // true while it fades out
 
     // ----- module state -----
     DashboardData dashboard;

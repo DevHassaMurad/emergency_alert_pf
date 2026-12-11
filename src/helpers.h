@@ -5,7 +5,7 @@
 //   - reading config.ini
 //   - date / time text
 //   - simple input checks (digits, numbers)
-//   - message boxes
+//   - message boxes and toasts
 //   - creating controls (labels, edits, buttons, combos, lists) with our font
 //   - the white-theme colours
 // =====================================================================
@@ -18,7 +18,7 @@
 // ---------------------------------------------------------------------
 // White theme colours. RGB(red, green, blue) builds a Windows colour.
 // ---------------------------------------------------------------------
-const COLORREF COLOR_BACKGROUND = RGB(0xFF, 0xFF, 0xFF);  // #FFFFFF
+const COLORREF COLOR_WHITE_BG   = RGB(0xFF, 0xFF, 0xFF);  // #FFFFFF background (COLOR_BACKGROUND is taken by windows.h)
 const COLORREF COLOR_SIDEBAR    = RGB(0xF4, 0xF6, 0xF8);  // #F4F6F8
 const COLORREF COLOR_BORDER     = RGB(0xE2, 0xE6, 0xEA);  // #E2E6EA
 const COLORREF COLOR_TEXT       = RGB(0x1F, 0x29, 0x33);  // #1F2933
@@ -79,6 +79,9 @@ void showInfo(HWND owner, const std::string& text);
 bool askYesNo(HWND owner, const std::string& text);
 void showFieldError(HWND owner, HWND field, const std::string& text);
 
+// ----- toasts: small messages that fade in and out (ui_toast.cpp) -----
+void showToast(int kind, const std::string& title, const std::string& text);
+
 // ----- fonts and brushes (stored in AppState) -----
 void createFontsAndBrushes();
 void deleteFontsAndBrushes();
@@ -92,6 +95,7 @@ HWND makeTitle(HWND parent, const std::string& text, int x, int y, int width);
 HWND makeLabel(HWND parent, const std::string& text, int x, int y, int width, int height);
 HWND makeEdit(HWND parent, int id, int x, int y, int width, int height, DWORD extraStyle);
 HWND makeButton(HWND parent, int id, const std::string& text, int x, int y, int width, int height);
+void drawModernButton(const DRAWITEMSTRUCT* item);
 HWND makeCombo(HWND parent, int id, int x, int y, int width);
 HWND makeCheckbox(HWND parent, int id, const std::string& text, int x, int y, int width);
 HWND makeDatePicker(HWND parent, int id, int x, int y, int width);

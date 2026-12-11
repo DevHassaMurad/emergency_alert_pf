@@ -22,7 +22,7 @@ It is a **first-semester university project**. The code must stay simple enough 
 | Auth | JWT HS256 with header-only `jwt-cpp` + OpenSSL |
 | Passwords | SHA-256 + random 16-byte salt per user (OpenSSL) |
 | Dependencies | vcpkg manifest mode (`vcpkg.json`): `libmysql`, `openssl`, `jwt-cpp` |
-| Build | CMake + `build.bat` |
+| Build | CMake + `build.bat` (MSVC + vcpkg), or `build_mingw.bat` (GCC + MSYS2, uses MariaDB Connector/C; same source) |
 
 ## Commands
 
@@ -32,6 +32,12 @@ set VCPKG_ROOT=C:\vcpkg
 
 :: build everything and produce the exe + DLLs in dist\MonitorEveryPart\
 build.bat
+
+:: EASY build without Visual Studio / vcpkg (GCC from MSYS2, see README)
+build_mingw.bat
+
+:: one-click database + config.ini setup (also copied into dist\MonitorEveryPart\)
+setup.bat
 
 :: manual build (same as build.bat does)
 cmake -B build -S . -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake
@@ -47,10 +53,12 @@ The app reads `config.ini`, which sits next to the exe. Copy it from `config.ini
 
 ```
 MonitorEveryPart/
-  CLAUDE.md  README.md  CMakeLists.txt  vcpkg.json  build.bat
+  CLAUDE.md  README.md  CMakeLists.txt  vcpkg.json  build.bat  build_mingw.bat  setup.bat
   config.ini.example  app.manifest  .gitignore
-  resources/app.rc
+  resources/app.rc  resource.h  manifest.rc  app.ico  make_logo.ps1
   database/schema.sql
+  docs/manual/        HTML sources of the PDF manuals, screenshots, make_pdfs.bat
+  docs/logo/          logo PNGs (made by resources/make_logo.ps1)
   src/
     main.cpp            WinMain, window class, message loop
     app_state.h         the single AppState struct
@@ -60,6 +68,7 @@ MonitorEveryPart/
     ui_setup.cpp        first-run "Create First Admin"
     ui_login.cpp        login window
     ui_main.cpp         header bar, sidebar, panel switching
+    ui_toast.cpp        toast messages (showInfo shows a toast inside the main window)
     modules.h           declarations for all module functions
     module_dashboard.cpp  module_requests.cpp  module_noise.cpp
     module_areas.cpp      module_sensors.cpp   module_units.cpp
@@ -159,7 +168,7 @@ Hide or disable controls the current role cannot use.
 ## How to work in this repo
 
 1. Before adding a feature, check this file and `README.md`. Keep the existing structure and naming.
-2. Make small changes. After each change, run `build.bat` and fix all warnings and errors before moving on.
+2. Make small changes. After each change, run `build.bat` (or `build_mingw.bat`) and fix all warnings and errors before moving on.
 3. Test the affected module by hand, and record the steps in the PR or commit message. For example: "Created unit POL-04, dispatched to REQ-0007, resolved, unit back to Available".
 4. If you change the database, update `database/schema.sql` and mention it in the commit. Never change the schema silently.
 5. Update `README.md` when setup steps or features change. Keep the "How the code works" and viva sections in sync with the code.

@@ -14,6 +14,14 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <mysql.h>
+
+// The "is this column NULL?" flag is a bool in MySQL 8 but a char (my_bool)
+// in the MariaDB client library used by the MinGW build. NullFlag picks the right one.
+#ifdef LIBMARIADB
+typedef my_bool NullFlag;
+#else
+typedef bool NullFlag;
+#endif
 #include <string>
 #include <vector>
 

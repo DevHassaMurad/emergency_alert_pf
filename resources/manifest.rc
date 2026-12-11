@@ -1,0 +1,5 @@
+// manifest.rc
+// Used only by the MinGW (GCC) build. It embeds app.manifest into the exe
+// as resource 1 of type 24 (RT_MANIFEST), so Windows loads Common Controls v6.
+// The Visual Studio build embeds the manifest without this file.
+1 24 "../app.manifest"
